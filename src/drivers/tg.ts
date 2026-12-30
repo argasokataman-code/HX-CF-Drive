@@ -145,6 +145,10 @@ export function coolDown(botId: string, ms: number) {
   cooldown.set(botId, now() + ms);
 }
 
+export function clearCooldown(botId: string) {
+  cooldown.delete(botId);
+}
+
 /** 按 key 稳定地选一个可用 Bot, 把发送均匀打散到多个 Bot */
 export function pickBot(bots: BotRow[], key: string): BotRow {
   return bots[hash(key) % bots.length];

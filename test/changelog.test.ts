@@ -10,7 +10,7 @@ describe("版本号与更新记录 (#45)", () => {
     const log = buildChangelog([c("feat: 初版"), c("fix(web): 修好按钮 (#3)"), c("docs: 文档"), c("perf(upload): 更快"), c("feat(admin): 新页面 (#4) (#5)")], {}, { builtAt: "x" });
     expect(log.releases.map((r) => r.version)).toEqual(["0.2.0", "0.1.2", "0.1.1", "0.1.0"]);
     expect(log.current.version).toBe("0.2.0");
-    expect(log.releases[0].items).toEqual([{ kind: "feat", text: "新页面", area: "后台", refs: [4, 5], sha: expect.any(String) }]);
+    expect(log.releases[0].items).toEqual([{ kind: "feat", text: "新页面", area: "Admin", refs: [4, 5], sha: expect.any(String) }]);
     // docs 不单独发布, 也不出现在下一版的条目里
     expect(log.releases[1].items.map((i) => i.text)).toEqual(["更快"]);
   });
@@ -32,8 +32,8 @@ describe("版本号与更新记录 (#45)", () => {
     const log = buildChangelog(cs, { items: { [cs[1].sha]: null, [cs[2].sha]: { text: "每天自动备份", kind: "feat" } } }, { builtAt: "x" });
     expect(log.releases.map((r) => [r.version, r.items.map((i) => i.text)])).toEqual([["0.1.1", []], ["0.1.0", ["初版"]]]);
     // 隐藏的提交照样升版本; ci 的改写条目攒着, 等下一次发布
-    expect(() => buildChangelog(cs, { items: { abc: "x" } })).toThrow(/至少 7 位/);
-    expect(() => buildChangelog([c("feat: a"), c("fix: b", "Release-As: 0.0.9")])).toThrow(/不大于/);
+    expect(() => buildChangelog(cs, { items: { abc: "x" } })).toThrow(/at least 7/);
+    expect(() => buildChangelog([c("feat: a"), c("fix: b", "Release-As: 0.0.9")])).toThrow(/not greater than/);
   });
 
   it("本仓库的历史能生成: notes.json 的每个键都对得上提交, 版本号递增", () => {

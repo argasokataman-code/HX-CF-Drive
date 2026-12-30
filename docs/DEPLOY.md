@@ -70,6 +70,8 @@ Fork [HengXin666/HX-CF-Drive](https://github.com/HengXin666/HX-CF-Drive) 到自�
 | Variable | `PUBLIC_URL` | 否 | 服务的公开地址; 冒烟, 初始化和每日维护都走这个地址, 启用每日维护时必填 |
 | Variable | `D1_NAME` | 否 | D1 库名, 默认 `hx-cf-drive` |
 | Variable | `CF_CRON` | 否 | 设为 `true` 才用 CF Cron 做定时维护; 默认由 maintenance.yml 每 6 小时调接口 |
+| Variable | `TG_LOGIN_BOT` | 否 | 网页 Telegram 扫码登录使用的 Bot (数字 id 或 `@username`); 不设用第一个 active 且有用户名的 Bot |
+| Variable | `TG_LOGIN_USERS` | 否 | 允许扫码登录的 Telegram 数字用户 id, 逗号分隔; 不设时只允许未停用存储频道的 creator |
 
 也可以用 gh 命令行设置:
 
@@ -108,7 +110,7 @@ gh variable set PUBLIC_URL --body https://hx-cf-drive.<子域>.workers.dev  # �
 
 ## 5. 登录前端
 
-打开部署地址, 在登录页输入 **`ADMIN_TOKEN`** 即可进入。日常使用和接入第三方工具时, 建议在后台 "令牌" 页另建受限 API 令牌 (登录页同样接受), 不要把管理员令牌到处分发。
+打开部署地址, 在登录页输入 **`ADMIN_TOKEN`** 即可进入; 也可以点 **Sign in with Telegram**, 用 Telegram 账号扫码登录 (二维码 5 分钟有效, 默认只允许存储频道的 creator, 详见 [TELEGRAM.md](TELEGRAM.md) 第 10 节)。日常使用和接入第三方工具时, 建议在后台 "令牌" 页另建受限 API 令牌 (登录页同样接受), 不要把管理员令牌到处分发。
 
 > [!IMPORTANT]
 > 本次升级加了迁移 `0002_channel_sweep.sql` (`channels.sweep` 列) 和 `0003_blob_parts.sql` (分段清单表)。部署工作流会自动执行 `d1 migrations apply`; 手动部署记得先跑 `npm run db:migrate`。
@@ -229,6 +231,8 @@ curl -A "$UA" -H "Authorization: Bearer $ADMIN" $BASE/api/v1/admin/stats
 | `TRASH_DAYS` | 7 | 回收站保留天数 |
 | `EDGE_CACHE` | 0 | 1 = 永久直链小文件写入边缘缓存, 仅自定义域名有效 |
 | `D1_METER` | 空 | 1 = 响应头 `X-D1-Rows` 带本请求的 D1 查询数和行读写, 只在排查时开 |
+| `TG_LOGIN_BOT` | 空 | Telegram 扫码登录使用的 Bot (数字 id 或 `@username`); 不设用第一个 active 且有用户名的 Bot |
+| `TG_LOGIN_USERS` | 空 | 允许扫码登录的 Telegram 数字用户 id, 逗号分隔; 不设时只允许未停用存储频道的 creator |
 
 ## 10. 验证与监控
 

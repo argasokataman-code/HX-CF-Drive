@@ -8,7 +8,7 @@ import { useDemoSrc } from '../demo/media';
 export interface PreviewTarget { node: Node; url: string }
 
 function TextView({ url }: { url: string }) {
-  const [text, setText] = useState('加载中...');
+  const [text, setText] = useState('Loading...');
   useEffect(() => {
     fetch(url, { headers: { Range: 'bytes=0-262143' } }).then((r) => r.text()).then(setText, (e) => setText(String(e)));
   }, [url]);
@@ -32,14 +32,14 @@ export function Preview({ target, onClose, onDownload }: { target: PreviewTarget
             <span className="font-mono text-xs font-normal text-muted-foreground">{target && fmtSize(target.node.size)}</span>
             {target && (
               <Button size="sm" variant="outline" onClick={() => onDownload(target.node)}>
-                <Icon name="download" /> 下载
+                <Icon name="download" /> Download
               </Button>
             )}
           </DialogTitle>
         </DialogHeader>
         {target && (mime.startsWith('image/') ? (
           src ? <img src={src} alt={target.node.name} className="max-h-[72vh] w-full rounded-lg object-contain" />
-            : <div className="grid h-[40vh] place-items-center text-sm text-muted-foreground"><span className="flex items-center gap-2"><Icon name="spinner" className="size-5 animate-spin" />加载原图…</span></div>
+            : <div className="grid h-[40vh] place-items-center text-sm text-muted-foreground"><span className="flex items-center gap-2"><Icon name="spinner" className="size-5 animate-spin" />Loading original image…</span></div>
         ) : mime.startsWith('video/') ? (
           <video src={src} controls autoPlay className="max-h-[72vh] w-full rounded-lg bg-black" />
         ) : mime.startsWith('audio/') ? (

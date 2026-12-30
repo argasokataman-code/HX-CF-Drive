@@ -19,7 +19,7 @@ export function ThemeToggle() {
   return (
     <IconButton
       name={resolved === 'dark' ? 'sun' : 'moon'}
-      label={resolved === 'dark' ? '切换到亮色' : '切换到暗色'}
+      label={resolved === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
       onClick={() => setMode(resolved === 'dark' ? 'light' : 'dark')}
     />
   );
@@ -33,7 +33,7 @@ function NavButton({ item, active, onNav, onHover }: { item: NavItem; active: bo
       <Icon name={item.icon} />
       <span>{item.label}</span>
       <span className="ml-auto flex items-center gap-1.5 font-mono text-[10.5px] text-muted-foreground">
-        {item.dot && <span className="size-1.5 rounded-full bg-brand" aria-label="有更新" />}
+        {item.dot && <span className="size-1.5 rounded-full bg-brand" aria-label="Updates available" />}
         {item.hint}
       </span>
     </SidebarMenuButton>
@@ -84,7 +84,7 @@ export function Shell(props: {
             <div className="flex items-center gap-1">
               <ThemeToggle />
               <div className="flex-1" />
-              <IconButton name="logout" label="退出登录" onClick={props.onLogout} />
+              <IconButton name="logout" label="Sign out" onClick={props.onLogout} />
             </div>
           </SidebarFooter>
         </Sidebar>

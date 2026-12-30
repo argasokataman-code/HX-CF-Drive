@@ -23,7 +23,7 @@ const PREFETCH: Record<string, () => Promise<unknown>> = {
 };
 
 const Loading = () => (
-  <div className="flex items-center gap-2 p-6 text-sm text-muted-foreground"><Icon name="spinner" className="size-4 animate-spin" />加载中…</div>
+  <div className="flex items-center gap-2 p-6 text-sm text-muted-foreground"><Icon name="spinner" className="size-4 animate-spin" />Loading…</div>
 );
 import { toast, Toaster } from './ui';
 
@@ -48,10 +48,10 @@ export function App() {
   // 网页开着时又部署了新版本: 提示刷新 (#45)
   useEffect(() => {
     if (!authed) return;
-    return watchDeploys((v) => toast.info(`新版本 v${v} 已部署`, {
-      description: '刷新页面后生效',
+    return watchDeploys((v) => toast.info(`New version v${v} deployed`, {
+      description: 'Refresh the page to apply',
       duration: Infinity,
-      action: { label: '刷新', onClick: () => location.reload() },
+      action: { label: 'Refresh', onClick: () => location.reload() },
     }));
   }, [authed]);
 
@@ -73,20 +73,21 @@ export function App() {
   }, [authed]);
 
   const go = useCallback((p: string) => nav('/files' + (p.startsWith('/') ? p : '/' + p)), [nav]);
+  const onLogin = useCallback(() => setAuthed(true), []);
 
-  if (!authed) return (<><Login onLogin={() => setAuthed(true)} /><Toaster position="bottom-right" /></>);
+  if (!authed) return (<><Login onLogin={onLogin} /><Toaster position="bottom-right" /></>);
 
   const page = hash.split('/')[1] || 'files';
   const filePath = decodeURIComponent(hash.replace(/^\/files/, '')) || '/';
   const isAdmin = !!scopes?.includes('admin');
   const items: NavItem[] = [
-    { id: 'files', label: '文件', hint: 'files', icon: 'files', group: '网盘' },
-    { id: 'stars', label: '收藏', hint: 'stars', icon: 'star', group: '网盘' },
-    { id: 'shares', label: '分享', hint: 'shares', icon: 'share', group: '网盘' },
-    { id: 'trash', label: '回收站', hint: 'trash', icon: 'trash', group: '网盘' },
-    ...(isAdmin ? [{ id: 'admin', label: '后台', hint: 'admin', icon: 'admin', group: '管理' } as NavItem] : []),
-    { id: 'docs', label: '接口文档', hint: 'api', icon: 'docs', group: '管理' },
-    { id: 'changelog', label: '更新记录', hint: `v${BUILD.version}`, icon: 'history', group: '管理', dot: unseen },
+    { id: 'files', label: 'Files', hint: 'files', icon: 'files', group: 'Drive' },
+    { id: 'stars', label: 'Starred', hint: 'stars', icon: 'star', group: 'Drive' },
+    { id: 'shares', label: 'Shares', hint: 'shares', icon: 'share', group: 'Drive' },
+    { id: 'trash', label: 'Trash', hint: 'trash', icon: 'trash', group: 'Drive' },
+    ...(isAdmin ? [{ id: 'admin', label: 'Admin', hint: 'admin', icon: 'admin', group: 'Manage' } as NavItem] : []),
+    { id: 'docs', label: 'API Docs', hint: 'api', icon: 'docs', group: 'Manage' },
+    { id: 'changelog', label: 'Changelog', hint: `v${BUILD.version}`, icon: 'history', group: 'Manage', dot: unseen },
   ];
   const fileCount = stats?.nodes.find((x) => x.kind === 'file')?.n ?? 0;
 
@@ -96,7 +97,7 @@ export function App() {
       active={page}
       onNav={(id) => nav(id === 'files' ? '/files/' : `/${id}`)}
       onHover={(id) => void PREFETCH[id]?.()}
-      onLogout={() => { auth.clear(); void clearImages(); setAuthed(false); }}
+      onLogout={() => { auth.logout(); void clearImages(); setAuthed(false); }}
       usage={stats && (
         <div className="flex items-center gap-3">
           <span className="grid size-8 shrink-0 place-items-center rounded-md bg-brand-soft text-brand"><HardDrive className="size-4" /></span>
@@ -105,7 +106,7 @@ export function App() {
             <span className="flex items-center gap-2 text-[11px] text-muted-foreground">
               <span className="inline-flex items-center gap-0.5"><File className="size-3" />{fileCount}</span>
               <span className="inline-flex items-center gap-0.5"><Send className="size-3" />{stats.channels.length}</span>
-              <span>去重后</span>
+              <span>Deduplicated</span>
             </span>
           </div>
         </div>

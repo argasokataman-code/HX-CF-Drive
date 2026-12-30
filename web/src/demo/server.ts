@@ -425,11 +425,24 @@ const adminCheck = () => Object.fromEntries(state().channels.filter((c) => c.sta
 
 on('POST', '/admin/bots', 'admin', async (c) => {
   const token = String((await c.body()).token ?? '');
-  if (!/^\d{5,}:[\w-]{10,}$/.test(token)) throw new HttpError(400, 'telegram: Unauthorized (演示模式只校验格式, 形如 123456789:ABCdef...)');
+  if (!/^\d{5,}:[\w-]{10,}$/.test(token)) throw new HttpError(400, 'telegram: Unauthorized (demo mode only checks the format, e.g. 123456789:ABCdef...)');
   const id = token.split(':')[0];
   const username = `demo_${id.slice(-4)}_bot`;
   state().bots = [...state().bots.filter((b) => b.id !== id), { id, username, status: 'active', last_error: null }];
   return json(200, { id, username, channels: adminCheck() });
+});
+
+on('POST', '/admin/bots/([^/]+)/reconnect', 'admin', async (c, m) => {
+  const id = decodeURIComponent(m[1]);
+  const token = String((await c.body()).token ?? '').trim();
+  if (!/^\d{5,}:[\w-]{10,}$/.test(token)) throw new HttpError(400, 'invalid bot token');
+  if (token.split(':')[0] !== id) throw new HttpError(400, `token belongs to bot ${token.split(':')[0]}, not ${id}`);
+  const bot = state().bots.find((b) => b.id === id);
+  if (!bot) throw new HttpError(404, 'bot not found');
+  bot.username = `demo_${id.slice(-4)}_bot`;
+  bot.status = 'active';
+  bot.last_error = null;
+  return json(200, { id, username: bot.username, channels: adminCheck() });
 });
 
 on('DELETE', '/admin/bots/([^/]+)', 'admin', ({ url }, m) => {
@@ -444,7 +457,7 @@ on('POST', '/admin/channels', 'admin', async (c) => {
   if (!/^-100\d+$/.test(id)) throw new HttpError(400, 'channel id must look like -100xxxxxxxxxx');
   const s = state();
   if (!s.bots.length) throw new HttpError(400, 'add a bot first');
-  const title = `演示频道 ${id.slice(-4)}`;
+  const title = `Demo channel ${id.slice(-4)}`;
   s.channels = [...s.channels.filter((x) => x.id !== id), { id, title, status: 'active' }];
   return json(200, { id, title, bots: Object.fromEntries(s.bots.filter((b) => b.status === 'active').map((b) => [b.username ?? b.id, 'ok'])) });
 });

@@ -1,20 +1,20 @@
 # HX-CF-Drive
 
-> 跑在 Cloudflare Workers 上的网盘, 文件切片存在 Telegram 频道, 目录树在 D1。提供 REST API, WebDAV 和签名直链。
+> A cloud drive running on Cloudflare Workers: file chunks are stored in Telegram channels, and the folder tree lives in D1. Provides a REST API, WebDAV, and signed direct links.
 
-认证: `Authorization: Bearer <token>`。错误返回 `{"error":"..."}`, 429/503 按 `Retry-After` 重试。
+Authentication: `Authorization: Bearer <token>`. Errors return `{"error":"..."}`; on 429/503, retry after the number of seconds in `Retry-After`.
 
-## 文档
+## Documentation
 
-- [Agent Skill](skill.md): 给 AI Agent 的完整使用说明, 含分片上传, 大文件下载和命令行脚本用法
-- [接口文档](./#/docs): 全部接口, 请求体, 返回值和 curl 示例
-- [源码](https://github.com/HengXin666/HX-CF-Drive)
+- [Agent Skill](skill.md): complete usage guide for AI agents, including chunked uploads, large-file downloads, and CLI script usage
+- [API Docs](./#/docs): all endpoints, request bodies, responses, and curl examples
+- [Source](https://github.com/HengXin666/HX-CF-Drive)
 
-## 常用接口
+## Common endpoints
 
-- `GET /api/v1/fs/list?path=/` 列目录
-- `POST /api/v1/upload?path=/dir` multipart 字段 file, 单文件 ≤ 19 MiB
-- `POST /api/v1/uploads` → `PUT /api/v1/uploads/chunk?i=&ticket=` → `POST /api/v1/uploads/commit` 大文件分片上传
-- `POST /api/v1/fs/link {"path","expiresIn":0}` 生成直链
-- `GET /api/v1/files/<id>/content` 读取, 支持 Range
-- WebDAV: `/dav/`, Basic 认证, 密码填令牌
+- `GET /api/v1/fs/list?path=/` list a folder
+- `POST /api/v1/upload?path=/dir` multipart field file, single file ≤ 19 MiB
+- `POST /api/v1/uploads` → `PUT /api/v1/uploads/chunk?i=&ticket=` → `POST /api/v1/uploads/commit` chunked upload for large files
+- `POST /api/v1/fs/link {"path","expiresIn":0}` create a direct link
+- `GET /api/v1/files/<id>/content` read content, supports Range
+- WebDAV: `/dav/`, Basic auth, password is the token

@@ -59,7 +59,7 @@ export function FolderTree({ value, onChange, disabled, menu }: {
           aria-expanded={leaf ? undefined : isOpen}
           aria-disabled={off || undefined}
           tabIndex={off ? -1 : 0}
-          title={off ? '不能移到自己或自己的子目录里' : d.path}
+          title={off ? 'Cannot move into itself or its own subfolder' : d.path}
           style={{ paddingLeft: 6 + depth * 16 }}
           onClick={() => { if (!off) onChange(d.path); }}
           onDoubleClick={() => toggle(d.path)}
@@ -77,7 +77,7 @@ export function FolderTree({ value, onChange, disabled, menu }: {
         >
           <span
             role="button"
-            aria-label={isOpen ? '折叠' : '展开'}
+            aria-label={isOpen ? 'Collapse' : 'Expand'}
             onClick={(e) => { e.stopPropagation(); toggle(d.path); }}
             className={cn('flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-foreground', leaf && 'invisible')}
           >
@@ -87,7 +87,7 @@ export function FolderTree({ value, onChange, disabled, menu }: {
           <span className="min-w-0 flex-1 truncate">{d.name}</span>
         </div>
         {isOpen && (
-          list === 'loading' ? <div className="py-1 text-xs text-muted-foreground" style={{ paddingLeft: 34 + depth * 16 }}>加载中…</div>
+          list === 'loading' ? <div className="py-1 text-xs text-muted-foreground" style={{ paddingLeft: 34 + depth * 16 }}>Loading…</div>
             : typeof list === 'string' ? <div className="py-1 text-xs text-destructive" style={{ paddingLeft: 34 + depth * 16 }}>{list}</div>
               : list?.map((c) => row(c, depth + 1))
         )}
@@ -97,7 +97,7 @@ export function FolderTree({ value, onChange, disabled, menu }: {
 
   return (
     <div role="tree" className="flex flex-col gap-0.5">
-      {row({ path: '/', name: '全部文件' }, 0)}
+      {row({ path: '/', name: 'All files' }, 0)}
       {menu && (
         <ContextMenu at={ctx.at} onClose={ctx.close}>
           {(p) => menu(p, { open: open.has(p), toggle: () => toggle(p), disabled: disabled?.(p) ?? false })}

@@ -28,7 +28,7 @@ export function Stars({ go }: { go: (path: string) => void }) {
   const unstar = async (items: Row[], clear?: () => void) => {
     try {
       for (const n of items) await fs.star(n.id, false);
-      toast.success(items.length > 1 ? `已取消 ${items.length} 个收藏` : `已取消收藏 ${items[0].name}`);
+      toast.success(items.length > 1 ? `Removed ${items.length} items from Starred` : `Unstarred ${items[0].name}`);
       clear?.();
       await load();
     } catch (e) {
@@ -38,7 +38,7 @@ export function Stars({ go }: { go: (path: string) => void }) {
   const open = (n: Row) => go(n.kind === 'dir' ? n.path : parentOf(n.path));
 
   const columns: Column<Row>[] = [
-    { key: 'name', header: '名称', sort: (n) => n.name.toLowerCase(), render: (n) => {
+    { key: 'name', header: 'Name', sort: (n) => n.name.toLowerCase(), render: (n) => {
       const fi = fileIcon(n.kind, n.mime, n.name);
       return (
         <span className="flex min-w-0 items-center gap-2.5">
@@ -50,29 +50,29 @@ export function Stars({ go }: { go: (path: string) => void }) {
         </span>
       );
     } },
-    { key: 'size', header: '大小', align: 'right', hideOnMobile: true, sort: (n) => n.size,
+    { key: 'size', header: 'Size', align: 'right', hideOnMobile: true, sort: (n) => n.size,
       render: (n) => <span className="tabular-nums text-muted-foreground">{n.kind === 'dir' ? '—' : fmtSize(n.size)}</span> },
-    { key: 'at', header: '收藏时间', hideOnMobile: true, sort: (n) => n.starredAt,
+    { key: 'at', header: 'Starred', hideOnMobile: true, sort: (n) => n.starredAt,
       render: (n) => <span className="whitespace-nowrap tabular-nums text-muted-foreground">{fmtTime(n.starredAt)}</span> },
     { key: 'op', header: '', align: 'right', render: (n) => (
       <span className="inline-flex gap-1.5" onClick={(e) => e.stopPropagation()}>
-        <Button size="xs" variant="outline" onClick={() => open(n)}><Icon name="folder" /><span className="hidden sm:inline">打开位置</span></Button>
-        <Button size="xs" variant="ghost" className="text-muted-foreground" aria-label="取消收藏" onClick={() => void unstar([n])}><Icon name="starOff" /></Button>
+        <Button size="xs" variant="outline" onClick={() => open(n)}><Icon name="folder" /><span className="hidden sm:inline">Open location</span></Button>
+        <Button size="xs" variant="ghost" className="text-muted-foreground" aria-label="Unstar" onClick={() => void unstar([n])}><Icon name="starOff" /></Button>
       </span>
     ) },
   ];
 
   return (
     <Page
-      eyebrow={<span>网盘 / <span className="text-foreground">stars</span></span>}
+      eyebrow={<span>Drive / <span className="text-foreground">stars</span></span>}
       icon="star"
-      title="收藏"
-      meta={<><Meta icon="star">{rows.length} 项</Meta><span className="hidden sm:inline">每个令牌各自收藏</span></>}
+      title="Starred"
+      meta={<><Meta icon="star">{rows.length} items</Meta><span className="hidden sm:inline">Stars are kept per token</span></>}
     >
-      <DataTable columns={columns} rows={rows} rowKey={(n) => n.id} loading={loading} emptyText="还没有收藏, 在文件列表里右键加星" emptyIcon="star" selectable
+      <DataTable columns={columns} rows={rows} rowKey={(n) => n.id} loading={loading} emptyText="No starred items yet. Right-click a file in the file list to star it." emptyIcon="star" selectable
         onRowClick={open}
         bulkActions={(sel, clear) => (
-          <Button size="sm" variant="outline" aria-label="取消收藏所选" onClick={() => void unstar(sel, clear)}><Icon name="starOff" /><span className="hidden sm:inline">取消收藏</span></Button>
+          <Button size="sm" variant="outline" aria-label="Unstar selected" onClick={() => void unstar(sel, clear)}><Icon name="starOff" /><span className="hidden sm:inline">Unstar</span></Button>
         )} />
     </Page>
   );

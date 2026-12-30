@@ -29,7 +29,7 @@ export const hasUnseen = () => { const s = seenVersion(); return !s || newer(BUI
 let req: Promise<Changelog> | null = null;
 export function loadChangelog(): Promise<Changelog> {
   req ??= fetch(`${import.meta.env.BASE_URL}changelog.json`, { cache: 'no-cache' }).then((r) => {
-    if (!r.ok) throw new Error(`更新记录加载失败 (${r.status})`);
+    if (!r.ok) throw new Error(`Failed to load changelog (${r.status})`);
     return r.json() as Promise<Changelog>;
   });
   req.catch(() => { req = null; });

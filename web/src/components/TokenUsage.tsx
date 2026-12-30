@@ -7,13 +7,13 @@ import { Button, cn, toast } from '../ui';
 import { Icon } from './Icon';
 
 export const MASK = `hxd_${'•'.repeat(16)}`;
-const PLACEHOLDER = '<你的令牌>';
+const PLACEHOLDER = '<your token>';
 
 /** 复制: 支持先请求再写剪贴板; 失败时给出能操作的提示 */
-export async function copyWithToast(text: string | Promise<string>, ok = '已复制') {
+export async function copyWithToast(text: string | Promise<string>, ok = 'Copied') {
   try {
     if (await copyText(text)) toast.success(ok);
-    else toast.error('浏览器不允许写剪贴板, 请手动选中复制');
+    else toast.error('Browser does not allow writing to clipboard. Select and copy manually.');
   } catch (e) {
     toast.error((e as Error).message);
   }
@@ -25,7 +25,7 @@ function Block({ label, hint, shown, copy }: { label: string; hint?: string; sho
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-medium">{label}</span>
         <Button type="button" size="xs" variant="ghost" className="text-muted-foreground" onClick={() => void copyWithToast(copy())}>
-          <Icon name="copy" />复制
+          <Icon name="copy" />Copy
         </Button>
       </div>
       <pre className="overflow-x-auto whitespace-pre rounded-md border bg-muted/40 px-3 py-2 font-mono text-xs leading-relaxed">{shown}</pre>
@@ -60,25 +60,25 @@ export function TokenUsage({ root, shown, token, collapsible }: UsageProps) {
     <section className="grid gap-3">
       {collapsible ? (
         <button type="button" className="flex items-center gap-1.5 text-left text-sm font-semibold" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-          <Icon name="terminal" className="size-4 text-muted-foreground" />怎么用
+          <Icon name="terminal" className="size-4 text-muted-foreground" />How to use
           <Icon name="chevron" className={cn('size-3.5 text-muted-foreground transition-transform motion-reduce:transition-none', open && 'rotate-90')} />
         </button>
       ) : (
-        <h3 className="flex items-center gap-1.5 text-sm font-semibold"><Icon name="terminal" className="size-4 text-muted-foreground" />怎么用</h3>
+        <h3 className="flex items-center gap-1.5 text-sm font-semibold"><Icon name="terminal" className="size-4 text-muted-foreground" />How to use</h3>
       )}
       {open && (
         <div className="grid gap-3">
-          <Block label="接口地址" shown={base} copy={() => base} />
-          <Block label="请求头" hint="每个请求都带上它; WebDAV 用 Basic 认证, 用户名随意, 密码填令牌。" shown={header(display)} copy={fill(header)} />
+          <Block label="API base URL" shown={base} copy={() => base} />
+          <Block label="Header" hint="Send this with every request. WebDAV uses Basic auth: any username, and the token as the password." shown={header(display)} copy={fill(header)} />
           <Block
-            label="试一下: 列出根目录"
-            hint={`路径都相对令牌的根目录${root === '/' ? '' : ` ${root}`}, 所以 path=/ 就是它本身。`}
+            label="Try it: list the root folder"
+            hint={`Paths are relative to the token's root folder${root === '/' ? '' : ` ${root}`}, so path=/ is the folder itself.`}
             shown={curl(display)}
             copy={fill(curl)}
           />
-          <Block label="Hako 配置 (~/.config/hako/cfdrive.json, 权限 600)" shown={hako(display)} copy={fill(hako)} />
+          <Block label="Hako config (~/.config/hako/cfdrive.json, permissions 600)" shown={hako(display)} copy={fill(hako)} />
           <a href="#/docs" className="inline-flex w-fit items-center gap-1 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
-            <Icon name="docs" className="size-3.5" />完整接口文档
+            <Icon name="docs" className="size-3.5" />Full API docs
           </a>
         </div>
       )}

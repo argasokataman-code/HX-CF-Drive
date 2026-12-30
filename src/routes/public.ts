@@ -8,9 +8,17 @@ import { tokenAlive } from '../lib/auth';
 import { getNodeCached, listChildren, type NodeRow, publicNode, resolvePath } from '../lib/tree';
 import { HttpError, sha256Hex } from '../lib/util';
 import { serveNode } from '../services/serve';
+import { handleTelegramWebhook, type TelegramUpdate } from '../services/telegramLogin';
 import { dirPage, errorPage, filePage, passwordPage, wantsHtml } from './sharePage';
 
 export const pub = new Hono<AppEnv>();
+
+/** Telegram Bot API webhook for QR login. Authenticated by Telegram's secret header. */
+pub.post('/tg/webhook/:botId', async (c) => {
+  const update = await c.req.json<TelegramUpdate>().catch(() => null);
+  const secret = c.req.header('X-Telegram-Bot-Api-Secret-Token') ?? '';
+  return c.json(await handleTelegramWebhook(c.env, c.req.param('botId'), secret, update));
+});
 
 // 随机图 (#22): 只在设置了 RANDOM_DIR 时开放, 只取该目录子树的图片; 跳到 1 小时有效的签名直链
 pub.get('/random', (c) => randomImage(c, async (n) => {
@@ -101,10 +109,10 @@ function page(body: string, status = 200, extra: Record<string, string> = {}): R
 function errorAsPage(e: HttpError, id: string, path: string, pwGiven: boolean): Response {
   if (e.status === 401) return page(passwordPage(id, path, { wrong: pwGiven }), 401);
   if (e.status === 429) return page(passwordPage(id, path, { locked: Number(e.headers?.['Retry-After'] ?? 60) }), 429, e.headers);
-  if (e.status === 404) return page(errorPage('分享不存在', '链接可能已过期, 被撤销, 或文件已被删除。'), 404);
-  if (e.status === 410 && /limit/.test(e.message)) return page(errorPage('下载次数已用完', '这个分享设置了下载次数上限, 已经用完。'), 410);
-  if (e.status === 410) return page(errorPage('分享已停用', '分享者暂时停用了这个链接。'), 410);
-  return page(errorPage('打不开这个分享', e.message), e.status);
+  if (e.status === 404) return page(errorPage('Share not found', 'The link may have expired or been revoked, or the file may have been deleted.'), 404);
+  if (e.status === 410 && /limit/.test(e.message)) return page(errorPage('Download limit reached', 'This share has a download limit, and it has been reached.'), 410);
+  if (e.status === 410) return page(errorPage('Share disabled', 'The sharer has temporarily disabled this link.'), 410);
+  return page(errorPage('Unable to open this share', e.message), e.status);
 }
 
 // 分享: 文件直接下载; 目录返回 JSON 列表, ?path= 访问子项。浏览器 (Accept: text/html) 打开时给页面, 见 sharePage.ts

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { openJson, sealJson, signLink, verifyLink } from '../src/lib/sign';
 import { splitPath, validName } from '../src/lib/util';
 import { chunkCountOf, expectedChunkSize, indexOf, MULTIPART_MAX, openMultipart, parseMultipart } from '../src/services/upload';
-import { readCapped } from '../src/services/fetchurl';
+import { checkRemoteHeaders, readCapped } from '../src/services/fetchurl';
 import { multipartFrame, sliceStream } from '../src/drivers/tg';
 import { BLOCK, BodyError, ByteReader, pumpBytes } from '../src/lib/bytes';
 import { fitBudget, serveNode } from '../src/services/serve';
@@ -145,6 +145,15 @@ describe('流切片 (#25)', () => {
   it('readCapped: 长度未知的远程内容读满为止, 超过上限 413', async () => {
     expect([...(await readCapped(streamOf([4, 4, 2]), 10))]).toEqual([...Array(10).keys()]);
     await expect(readCapped(streamOf([4, 4, 3]), 10)).rejects.toMatchObject({ status: 413 });
+  });
+  it('远程请求头仅允许 Google Drive API 的 Bearer Authorization', () => {
+    const drive = new URL('https://www.googleapis.com/drive/v3/files/abc?alt=media');
+    expect(checkRemoteHeaders(undefined, drive)).toEqual({});
+    expect(checkRemoteHeaders({ authorization: 'Bearer tok' }, drive)).toEqual({ Authorization: 'Bearer tok' });
+    expect(() => checkRemoteHeaders({ Authorization: 'Basic tok' }, drive)).toThrow();
+    expect(() => checkRemoteHeaders({ 'X-Test': '1' }, drive)).toThrow();
+    expect(() => checkRemoteHeaders({ Authorization: 'Bearer tok' }, new URL('https://www.googleapis.com/upload/drive/v3/files'))).toThrow();
+    expect(() => checkRemoteHeaders({ Authorization: 'Bearer tok' }, new URL('https://evil.example/drive/v3/files/abc'))).toThrow();
   });
   it('sliceStream 裁剪中间段', async () => {
     const out = streamOf([4, 4, 4]).pipeThrough(sliceStream(3, 6));

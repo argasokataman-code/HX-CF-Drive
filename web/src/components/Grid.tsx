@@ -20,7 +20,7 @@ export function Grid({ rows, img, selected, onToggle, onOpen, onContextMenu, loa
   if (loading && !rows.length) return <div className="grid h-40 place-items-center text-muted-foreground"><Icon name="spinner" className="size-5 animate-spin" /></div>;
   if (!rows.length) return <div className="grid h-40 place-items-center rounded-xl border border-dashed text-sm text-muted-foreground">{empty}</div>;
   return (
-    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]" aria-label="文件网格">
+    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]" aria-label="File grid">
       {rows.map((n) => {
         const fi = fileIcon(n.kind, n.mime, n.name);
         const icon = <Icon as={fi.icon} className={cn('size-10', fi.tone)} />;
@@ -36,9 +36,9 @@ export function Grid({ rows, img, selected, onToggle, onOpen, onContextMenu, loa
             </div>
             <div className="grid gap-0.5 px-2.5 py-2">
               <span className="truncate text-sm" title={n.name}>{n.name}</span>
-              <span className="truncate text-xs text-muted-foreground">{n.kind === 'dir' ? '目录' : fmtSize(n.size)}</span>
+              <span className="truncate text-xs text-muted-foreground">{n.kind === 'dir' ? 'Folder' : fmtSize(n.size)}</span>
             </div>
-            <button type="button" aria-label={on ? `取消选择 ${n.name}` : `选择 ${n.name}`} aria-pressed={on}
+            <button type="button" aria-label={on ? `Deselect ${n.name}` : `Select ${n.name}`} aria-pressed={on}
               className={cn('absolute top-2 left-2 grid size-6 place-items-center rounded-md border bg-background/80 backdrop-blur transition-opacity',
                 on ? 'border-brand bg-brand text-brand-foreground opacity-100' : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-sm:opacity-70')}
               onClick={(e) => { e.stopPropagation(); onToggle(n); }}>

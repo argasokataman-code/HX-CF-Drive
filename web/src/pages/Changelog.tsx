@@ -8,16 +8,16 @@ import { BUILD, type Changelog as Log, type Kind, loadChangelog, markSeen, newer
 import { Alert, AlertDescription, AlertTitle, Badge, Button, Card, cn, Skeleton } from '../ui';
 
 const SECTIONS: { kind: Kind; label: string; icon: IconName }[] = [
-  { kind: 'feat', label: '新功能', icon: 'sparkles' },
-  { kind: 'improve', label: '改进', icon: 'zap' },
-  { kind: 'fix', label: '修复', icon: 'wrench' },
+  { kind: 'feat', label: 'New features', icon: 'sparkles' },
+  { kind: 'improve', label: 'Improvements', icon: 'zap' },
+  { kind: 'fix', label: 'Fixes', icon: 'wrench' },
 ];
 
 const day = (iso: string) => {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? '' : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
-const stamp = (iso: string) => (iso ? `${day(iso)} ${new Date(iso).toLocaleTimeString('zh-CN', { hour12: false, hour: '2-digit', minute: '2-digit' })}` : '');
+const stamp = (iso: string) => (iso ? `${day(iso)} ${new Date(iso).toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit' })}` : '');
 
 function ReleaseCard({ r, repo, isNew, focused }: { r: Release; repo?: string; isNew: boolean; focused: boolean }) {
   const current = r.version === BUILD.version;
@@ -33,13 +33,13 @@ function ReleaseCard({ r, repo, isNew, focused }: { r: Release; repo?: string; i
         </span>
         {(current || isNew) && (
           <span className="flex gap-1.5">
-            {current && <Badge variant="secondary">当前版本</Badge>}
-            {isNew && <Badge variant="outline" dot="info">新</Badge>}
+            {current && <Badge variant="secondary">Current</Badge>}
+            {isNew && <Badge variant="outline" dot="info">New</Badge>}
           </span>
         )}
       </div>
       <div className="grid content-start gap-3">
-      {r.items.length === 0 && <p className="text-sm text-muted-foreground">内部维护, 没有可见的变化。</p>}
+      {r.items.length === 0 && <p className="text-sm text-muted-foreground">Internal maintenance, no visible changes.</p>}
       {SECTIONS.map(({ kind, label, icon }) => {
         const items = r.items.filter((i) => i.kind === kind);
         if (!items.length) return null;
@@ -90,9 +90,9 @@ export function Changelog({ focus, onSeen }: { focus?: string; onSeen: () => voi
 
   return (
     <Page
-      eyebrow={<span>管理 / <span className="text-foreground">changelog</span></span>}
+      eyebrow={<span>Admin / <span className="text-foreground">changelog</span></span>}
       icon="history"
-      title="更新记录"
+      title="Changelog"
       meta={(
         <>
           <Meta icon="tag">v{BUILD.version}</Meta>
@@ -101,16 +101,16 @@ export function Changelog({ focus, onSeen }: { focus?: string; onSeen: () => voi
               {repo ? <a className="font-mono hover:text-foreground" href={`${repo}/commit/${BUILD.commit}`} target="_blank" rel="noreferrer">{BUILD.commit.slice(0, 7)}</a> : <span className="font-mono">{BUILD.commit.slice(0, 7)}</span>}
             </Meta>
           )}
-          {BUILD.builtAt && <Meta icon="clock"><span className="hidden sm:inline">构建于 </span>{stamp(BUILD.builtAt)}</Meta>}
+          {BUILD.builtAt && <Meta icon="clock"><span className="hidden sm:inline">Built </span>{stamp(BUILD.builtAt)}</Meta>}
         </>
       )}
     >
-      <p className="-mt-2 text-xs text-muted-foreground">每次合入 main 都会自动部署, 这里的记录随之更新。</p>
+      <p className="-mt-2 text-xs text-muted-foreground">Every merge to main deploys automatically, and this changelog updates with it.</p>
       {error && (
         <Alert variant="destructive">
           <Icon name="warn" />
           <AlertTitle>{error}</AlertTitle>
-          <AlertDescription><Button size="xs" variant="outline" onClick={load}><Icon name="refresh" />重试</Button></AlertDescription>
+          <AlertDescription><Button size="xs" variant="outline" onClick={load}><Icon name="refresh" />Retry</Button></AlertDescription>
         </Alert>
       )}
       {!log && !error && [0, 1, 2].map((k) => <Skeleton key={k} className="h-28 w-full rounded-xl" />)}

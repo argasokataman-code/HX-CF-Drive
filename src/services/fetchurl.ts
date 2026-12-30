@@ -31,6 +31,27 @@ export function checkUrl(raw: unknown): URL {
   return u;
 }
 
+/** 远程请求头只给 Google Drive API 的只读下载/导出端点透传 Authorization, 防止任意 URL 带凭证 */
+const AUTH_HEADER_HOST = 'www.googleapis.com';
+const AUTH_HEADER_PATH = '/drive/v3/files/';
+
+export function checkRemoteHeaders(raw: unknown, u: URL): Record<string, string> {
+  if (raw === undefined || raw === null) return {};
+  if (typeof raw !== 'object' || Array.isArray(raw)) throw new HttpError(400, 'headers must be an object');
+  const entries = Object.entries(raw as Record<string, unknown>);
+  if (!entries.length) return {};
+  if (u.protocol !== 'https:' || u.hostname !== AUTH_HEADER_HOST || !u.pathname.startsWith(AUTH_HEADER_PATH)) {
+    throw new HttpError(400, `headers are only allowed for https://${AUTH_HEADER_HOST}${AUTH_HEADER_PATH}...`);
+  }
+  let auth = '';
+  for (const [k, v] of entries) {
+    if (k.toLowerCase() !== 'authorization') throw new HttpError(400, 'only Authorization header is allowed');
+    if (typeof v !== 'string' || !/^Bearer\s+\S+$/.test(v)) throw new HttpError(400, 'Authorization must use Bearer');
+    auth = v;
+  }
+  return auth ? { Authorization: auth } : {};
+}
+
 /** 文件名: 显式给的 > Content-Disposition > URL 最后一段 > download */
 export function nameFrom(u: URL, cd: string | null, given?: string): string {
   if (given?.trim()) return given.trim();
@@ -41,8 +62,8 @@ export function nameFrom(u: URL, cd: string | null, given?: string): string {
   return n && n !== '.' && n !== '..' ? n : 'download';
 }
 
-async function remote(u: URL, range?: string): Promise<Response> {
-  const r = await fetch(u.toString(), { headers: { 'User-Agent': UA, 'Accept-Encoding': 'identity', ...(range ? { Range: range } : {}) }, redirect: 'follow' });
+async function remote(u: URL, range?: string, headers: Record<string, string> = {}): Promise<Response> {
+  const r = await fetch(u.toString(), { headers: { ...headers, 'User-Agent': UA, 'Accept-Encoding': 'identity', ...(range ? { Range: range } : {}) }, redirect: 'follow' });
   if (!r.ok) { await r.body?.cancel().catch(() => {}); throw new HttpError(502, `remote responded ${r.status}`); }
   return r;
 }
@@ -82,8 +103,8 @@ export type FetchResult =
   | { done: false; ticket: string; chunkSize: number; chunkCount: number; receipts: string[]; next: number };
 
 /** 第一次请求: 拉远程, 能一次写完就直接 commit, 否则写前 FETCH_CHUNKS 片并返回票据 */
-export async function fetchStart(env: Env, p: Principal, url: URL, inp: Omit<InitInput, 'size' | 'name'> & { name?: string }): Promise<FetchResult> {
-  const r = await remote(url);
+export async function fetchStart(env: Env, p: Principal, url: URL, inp: Omit<InitInput, 'size' | 'name'> & { name?: string }, headers: Record<string, string> = {}): Promise<FetchResult> {
+  const r = await remote(url, undefined, headers);
   const k = chunkSizeOf(env);
   const name = nameFrom(url, r.headers.get('Content-Disposition'), inp.name);
   const mime = inp.mime ?? r.headers.get('Content-Type') ?? undefined;
@@ -95,12 +116,8 @@ export async function fetchStart(env: Env, p: Principal, url: URL, inp: Omit<Ini
     size = buf.length;
     body = new Response(buf).body!;
   }
-  const ranges = /bytes/i.test(r.headers.get('Accept-Ranges') ?? '');
   const count = chunkCountOf(size, k);
-  if (count > FETCH_CHUNKS && !ranges) {
-    await body.cancel().catch(() => {});
-    throw new HttpError(413, `remote does not support Range; url upload without Range is limited to ${FETCH_CHUNKS * k} bytes`);
-  }
+  // 不依赖 Accept-Ranges 头: Google Drive 支持 Range 响应 206 但不发这个头, 由 fetchMore 验证 206/Content-Range
   const init = await initUpload(env, p, { ...inp, name, size, mime });
   if (init.done) { await body.cancel().catch(() => {}); return { done: true, node: init.node }; }
   const t = await openTicket(env, p, init.ticket);
@@ -110,23 +127,23 @@ export async function fetchStart(env: Env, p: Principal, url: URL, inp: Omit<Ini
   }
   // 超过 1 片: 整文件的响应不要了, 用 Range 只拉第 1 片, 响应体正好一片, 原生直通 (多 1 个子请求, 省下几十 ms CPU)
   await body.cancel().catch(() => {});
-  const first = await fetchMore(env, p, init.ticket, url, 0);
+  const first = await fetchMore(env, p, init.ticket, url, 0, headers);
   return { done: false, ticket: init.ticket, chunkSize: init.chunkSize, chunkCount: count, receipts: first.receipts, next: first.next ?? count };
 }
 
 /** 续传: 用 Range 拉 [from, from + FETCH_CHUNKS) 片 */
-export async function fetchMore(env: Env, p: Principal, sealed: string, url: URL, from: number): Promise<{ receipts: string[]; next: number | null }> {
+export async function fetchMore(env: Env, p: Principal, sealed: string, url: URL, from: number, headers: Record<string, string> = {}): Promise<{ receipts: string[]; next: number | null }> {
   const t = await openTicket(env, p, sealed);
   const count = chunkCountOf(t.z, t.k);
   if (!Number.isInteger(from) || from < 0 || from >= count) throw new HttpError(400, 'from out of range');
   const to = Math.min(count, from + FETCH_CHUNKS);
   const start = from * t.k;
   const end = Math.min(t.z, to * t.k) - 1;
-  const r = await remote(url, `bytes=${start}-${end}`);
+  const r = await remote(url, `bytes=${start}-${end}`, headers);
   const cr = /^bytes (\d+)-(\d+)\/(\d+|\*)$/.exec(r.headers.get('Content-Range') ?? '');
   if (r.status !== 206 || !cr || Number(cr[1]) !== start || (cr[3] !== '*' && Number(cr[3]) !== t.z)) {
     await r.body?.cancel().catch(() => {});
-    throw new HttpError(502, 'remote ignored Range or changed size');
+    throw new HttpError(502, 'remote does not support Range or changed size');
   }
   const receipts = await pump(env, t, r.body!, Number(r.headers.get('Content-Length') ?? -1), from, to);
   return { receipts, next: to < count ? to : null };

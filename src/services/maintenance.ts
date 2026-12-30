@@ -50,7 +50,10 @@ export async function runMaintenance(env: Env, opts: { sweep?: boolean } = {}): 
   // 循环调用时只有第一次清扫 (?sweep=0), 免得一轮发很多条探针
   const s = opts.sweep === false ? {} : await sweepOrphans(env, budget);
 
+  // 4'. 删除过期超过一天的 Telegram QR login 请求
+  const loginExpired = (await env.DB.prepare('DELETE FROM login_requests WHERE expires_at < ?').bind(Date.now() - 86_400_000).run()).meta.changes ?? 0;
+
   // 5. 用量快照: 循环调用 (?sweep=0) 时不重复算
   if (opts.sweep !== false) await snapshotUsage(env);
-  return { seeded, sealed, revived, expired, ...r, ...s };
+  return { seeded, sealed, revived, expired, loginExpired, ...r, ...s };
 }

@@ -32,9 +32,9 @@ const Preview = lazy(() => import('../components/Preview').then((m) => ({ defaul
 /** 名字后面的到期标记: 已过期红色, 未到期显示剩余时间 */
 function Expiry({ at }: { at: number }) {
   const left = at - Date.now();
-  const text = left <= 0 ? '已过期' : left < 3600_000 ? `${Math.ceil(left / 60_000)} 分钟后删除` : left < 86400_000 ? `${Math.ceil(left / 3600_000)} 小时后删除` : `${Math.ceil(left / 86400_000)} 天后删除`;
+  const text = left <= 0 ? 'Expired' : left < 3600_000 ? `Deletes in ${Math.ceil(left / 60_000)} min` : left < 86400_000 ? `Deletes in ${Math.ceil(left / 3600_000)} h` : `Deletes in ${Math.ceil(left / 86400_000)} d`;
   return (
-    <span title={`到期: ${fmtTime(at)}`} className={cn('inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs', left <= 0 ? 'border-destructive/50 text-destructive' : 'text-muted-foreground')}>
+    <span title={`Expires: ${fmtTime(at)}`} className={cn('inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs', left <= 0 ? 'border-destructive/50 text-destructive' : 'text-muted-foreground')}>
       <Icon name="clock" className="size-3" />{text}
     </span>
   );
@@ -55,10 +55,10 @@ function tokensAt(tokens: TokenRow[], p: string) {
   const scoped = tokens.filter((t) => t.root_path && t.root_path !== '/');
   return { inside: scoped.filter((t) => within(p, t.root_path) && p !== t.root_path), holds: scoped.filter((t) => within(t.root_path, p)) };
 }
-const ERR: Record<string, string> = { 'target exists': '目标已有同名项', 'already there': '已经在这个目录里', 'not found': '不存在', 'outside token root': '不在令牌目录里' };
+const ERR: Record<string, string> = { 'target exists': 'An item with that name already exists', 'already there': 'Already in this folder', 'not found': 'Not found', 'outside token root': 'Outside the token folder' };
 /** 批量接口的 failed 换成可读的一段话 */
 const batchErr = (items: Node[], failed: { id: string; error: string }[]) => failed.slice(0, 5)
-  .map((f) => `${items.find((n) => n.id === f.id)?.name ?? f.id}: ${ERR[f.error] ?? f.error}`).join('\n') + (failed.length > 5 ? `\n等 ${failed.length} 项` : '');
+  .map((f) => `${items.find((n) => n.id === f.id)?.name ?? f.id}: ${ERR[f.error] ?? f.error}`).join('\n') + (failed.length > 5 ? `\nand ${failed.length} more items` : '');
 const names = (ts: TokenRow[]) => [...new Set(ts.map((t) => `${t.name} (${t.root_path})`))].join(', ');
 
 /** 顶栏路径: 每段可点; 窄屏只留根和最后两段, 中间折成 … */
@@ -67,8 +67,8 @@ function Crumbs({ path, go }: { path: string; go: (p: string) => void }) {
   const seg = 'shrink-0 rounded px-1 py-0.5 transition-colors hover:bg-accent hover:text-foreground';
   const at = (i: number) => '/' + parts.slice(0, i + 1).join('/');
   return (
-    <nav aria-label="路径" className="flex min-w-0 items-center gap-0.5 overflow-hidden">
-      <button type="button" aria-label="全部文件" className={cn(seg, 'inline-flex items-center', parts.length === 0 && 'text-brand')} onClick={() => go('/')}>
+    <nav aria-label="Path" className="flex min-w-0 items-center gap-0.5 overflow-hidden">
+      <button type="button" aria-label="All files" className={cn(seg, 'inline-flex items-center', parts.length === 0 && 'text-brand')} onClick={() => go('/')}>
         <Icon name="home" className="size-3.5" />
       </button>
       {parts.map((c, i) => {
@@ -136,7 +136,7 @@ export function Files({ path, go, isAdmin }: { path: string; go: (p: string) => 
     try {
       await fs.star(n.id, on);
       setStars((s) => { const x = new Set(s); if (on) x.add(n.id); else x.delete(n.id); return x; });
-      toast.success(on ? `已收藏 ${n.name}` : `已取消收藏 ${n.name}`);
+      toast.success(on ? `Starred ${n.name}` : `Unstarred ${n.name}`);
     } catch (e) {
       toast.error((e as Error).message);
     }
@@ -191,7 +191,7 @@ export function Files({ path, go, isAdmin }: { path: string; go: (p: string) => 
       if (!files.length) return;
       e.preventDefault();
       uploads.add(files, pathRef.current);
-      toast.info(`已粘贴 ${files.length} 个文件, 开始上传`);
+      toast.info(`Pasted ${files.length} files, starting upload`);
     };
     document.addEventListener('paste', onPaste);
     return () => document.removeEventListener('paste', onPaste);
@@ -202,9 +202,9 @@ export function Files({ path, go, isAdmin }: { path: string; go: (p: string) => 
     if (!q.trim() && !cat) { setSearching(null); return; }
     try {
       setSearching((await fs.search(q.trim(), { type: cat || undefined, dir: here ? path : undefined })).items);
-      setSearchedQ(`${here ? `${path === '/' ? '全部文件' : path} 内` : '全盘'}${q.trim() ? `搜索 “${q.trim()}”` : ''}${cat ? ` · ${CATEGORY_LABEL[cat]}` : ''}`);
+      setSearchedQ(`Search${here ? ` in ${path === '/' ? 'All files' : path}` : ''}${q.trim() ? ` for “${q.trim()}”` : ''}${cat ? ` · ${CATEGORY_LABEL[cat]}` : ''}`);
     } catch (e) {
-      toast.error(e instanceof ApiError && e.status === 429 ? '搜索太频繁, 稍后再试' : (e as Error).message);
+      toast.error(e instanceof ApiError && e.status === 429 ? 'Searching too fast, try again later' : (e as Error).message);
     }
   };
 
@@ -248,50 +248,50 @@ export function Files({ path, go, isAdmin }: { path: string; go: (p: string) => 
   };
 
   const share = (n: Node) => setPrompt({
-    title: `分享 ${n.name}`,
-    fields: [{ key: 'pw', label: '密码', description: '留空则任何拿到链接的人都能看', type: 'password' }, { key: 'days', label: '有效天数', description: '留空为永久', type: 'number' }],
-    okText: '创建',
+    title: `Share ${n.name}`,
+    fields: [{ key: 'pw', label: 'Password', description: 'Leave empty so anyone with the link can view', type: 'password' }, { key: 'days', label: 'Valid for (days)', description: 'Leave empty to never expire', type: 'number' }],
+    okText: 'Create',
     onOk: async (v) => {
       const r = await shares.create(n.id, v.pw || undefined, v.days ? Number(v.days) * 86400 : undefined);
-      setReveal({ title: `已分享 ${n.name}`, label: '分享链接', value: r.url, description: '之后也能在「分享」页复制这条链接。' });
+      setReveal({ title: `Shared ${n.name}`, label: 'Share link', value: r.url, description: 'You can also copy this link later on the Shares page.' });
     },
   });
 
   const rename = (n: Node) => setPrompt({
-    title: '重命名', fields: [{ key: 'name', label: '新名称', value: n.name }],
+    title: 'Rename', fields: [{ key: 'name', label: 'New name', value: n.name }],
     onOk: async (v) => { await fs.move(n.id, undefined, v.name.trim()); changed(); },
   });
   /** 设置 / 取消到期 (#22 TTL) */
   const expire = (n: Node) => setPrompt({
-    title: `${n.name} 到期自动删除`,
-    note: n.expiresAt ? `现在 ${fmtTime(n.expiresAt)} 到期。` : '到期后访问返回 410, 定时维护移进回收站 (目录连同内容)。',
-    fields: [{ key: 'days', label: '从现在起多少天后删除', type: 'number', placeholder: '如 0.5 = 12 小时', description: '留空或 0 为取消到期', value: '' }],
-    okText: '保存',
+    title: `${n.name} auto-delete on expiry`,
+    note: n.expiresAt ? `Currently expires at ${fmtTime(n.expiresAt)}.` : 'Once expired, access returns 410 and scheduled maintenance moves it to Trash (folders along with their contents).',
+    fields: [{ key: 'days', label: 'Delete after (days from now)', type: 'number', placeholder: 'e.g. 0.5 = 12 hours', description: 'Leave empty or 0 to cancel expiry', value: '' }],
+    okText: 'Save',
     onOk: async (v) => {
       const d = Number(v.days || 0);
       await fs.expire(n.id, d > 0 ? Math.max(60, Math.round(d * 86400)) : null);
-      toast.success(d > 0 ? '已设置到期时间' : '已取消到期');
+      toast.success(d > 0 ? 'Expiry set' : 'Expiry cancelled');
       changed();
     },
   });
   /** URL 远程上传 (#22): 服务端去拉, 浏览器不经手内容; 上传设置里的 TTL 同样生效 */
   const fromUrl = () => setPrompt({
-    title: '从 URL 上传',
-    note: '由服务端拉取远程文件写进 Telegram, 浏览器不下载内容。超过约 57 MB 时远程需要支持 Range, 会分段拉取。',
+    title: 'Upload from URL',
+    note: 'The server fetches the remote file and stores it in Telegram; your browser does not download it. Above about 57 MB, the remote server must support Range requests and the file is fetched in chunks.',
     fields: [
-      { key: 'url', label: '文件地址', placeholder: 'https://example.com/a.zip' },
-      { key: 'name', label: '保存为 (可选)', placeholder: '留空取 URL 里的文件名', value: '' },
+      { key: 'url', label: 'File URL', placeholder: 'https://example.com/a.zip' },
+      { key: 'name', label: 'Save as (optional)', placeholder: 'Leave empty to use the URL filename', value: '' },
     ],
-    okText: '开始',
+    okText: 'Start',
     onOk: async (v) => {
       const url = v.url.trim();
-      if (!/^https?:\/\//i.test(url)) throw new Error('只支持 http(s) 地址');
-      const id = toast.loading('正在拉取…');
+      if (!/^https?:\/\//i.test(url)) throw new Error('Only http(s) URLs are supported');
+      const id = toast.loading('Fetching…');
       void (async () => { try {
         const ttl = getPrefs().ttl;
         const r = await fs.fetchUrl(url, path, { name: v.name.trim(), expiresIn: ttl > 0 ? ttl : undefined },
-          (d, t) => toast.loading(`正在拉取… ${d} / ${t} 片`, { id }));
-        toast.success(`已上传 ${r.node.name}`, { id });
+          (d, t) => toast.loading(`Fetching… ${d} / ${t} chunks`, { id }));
+        toast.success(`Uploaded ${r.node.name}`, { id });
         changed();
       } catch (e) {
         toast.error((e as Error).message, { id });
@@ -299,7 +299,7 @@ export function Files({ path, go, isAdmin }: { path: string; go: (p: string) => 
     },
   });
   const mkdir = () => setPrompt({
-    title: '新建目录', fields: [{ key: 'name', label: '目录名' }],
+    title: 'New folder', fields: [{ key: 'name', label: 'Folder name' }],
     onOk: async (v) => { await fs.mkdir(joinPath(path, v.name.trim())); changed(); },
   });
   const fail = (e: unknown) => toast.error((e as Error).message);
@@ -308,8 +308,8 @@ export function Files({ path, go, isAdmin }: { path: string; go: (p: string) => 
   const tokenWarn = (items: Item[], verb: string) => {
     const inside = items.flatMap((n) => tokensAt(tokens, n.fullPath).inside);
     const holds = items.flatMap((n) => tokensAt(tokens, n.fullPath).holds);
-    if (holds.length) return `其中包含令牌 ${names(holds)} 的根目录, ${verb}后这些令牌的服务会找不到里面所有文件, 新上传也会失败。`;
-    if (inside.length) return `位于令牌 ${names(inside)} 的根目录里, ${verb}后持有令牌的服务会找不到 (在目录内改名, 移动不受影响)。`;
+    if (holds.length) return `Contains the root folder of ${names(holds)}. After ${verb}, services using this token will not find any files inside, and new uploads will fail.`;
+    if (inside.length) return `Located inside the root folder of ${names(inside)}. After ${verb}, services holding this token will not find it (renaming or moving within the folder is unaffected).`;
     return '';
   };
 
@@ -317,43 +317,43 @@ export function Files({ path, go, isAdmin }: { path: string; go: (p: string) => 
     if (!items.length) return;
     const dirs = items.filter((n) => n.kind === 'dir');
     const one = items.length === 1 ? items[0] : null;
-    const warn = tokenWarn(items, '删除');
+    const warn = tokenWarn(items, 'deleting');
     const ok = await confirmDialog({
-      title: one ? `删除${one.kind === 'dir' ? '目录' : ''} ${one.name}?` : `删除 ${items.length} 个项目?`,
-      message: [dirs.length ? '目录连同里面的所有内容都会放进回收站, 保留期内可以恢复。' : '会放进回收站, 保留期内可以恢复。', warn].filter(Boolean).join(' '),
-      confirmLabel: '删除',
+      title: one ? `Delete ${one.kind === 'dir' ? 'folder' : ''} ${one.name}?` : `Delete ${items.length} items?`,
+      message: [dirs.length ? 'Folders and all their contents will be moved to Trash and can be restored during the retention period.' : 'Will be moved to Trash and can be restored during the retention period.', warn].filter(Boolean).join(' '),
+      confirmLabel: 'Delete',
       danger: true,
       // 删目录像删 GitHub 仓库一样手动输入名字确认; 一次删多个时输入 "删除"
-      confirmText: dirs.length ? (one ? one.name : '删除') : undefined,
+      confirmText: dirs.length ? (one ? one.name : 'Delete') : undefined,
     });
     if (!ok) return;
     // 一个请求批量删除 (#22, 服务端一个 D1 batch), 不再逐项调用
     await act(async () => {
       const r = await fs.batch({ op: 'delete', ids: items.map((n) => n.id) });
       if (r.failed.length) throw new Error(batchErr(items, r.failed));
-    }, items.length > 1 ? `已把 ${items.length} 项移入回收站` : '已移入回收站');
+    }, items.length > 1 ? `Moved ${items.length} items to Trash` : 'Moved to Trash');
     clear?.();
   };
 
   const moveTo = async (items: Item[], to: string) => {
     const lost = items.flatMap((n) => tokensAt(tokens, n.fullPath).inside.filter((t) => !within(to, t.root_path)));
     if (lost.length && !(await confirmDialog({
-      title: '移出令牌目录?',
-      message: `${items.length === 1 ? items[0].name : `这 ${items.length} 项`}位于令牌 ${names(lost)} 的根目录里, 移到 ${to} 后持有令牌的服务会找不到。`,
-      confirmLabel: '仍然移动',
+      title: 'Move out of token folder?',
+      message: `${items.length === 1 ? items[0].name : `These ${items.length} items`} is located inside the root folder of ${names(lost)}; after moving to ${to}, services holding the token will not find it.`,
+      confirmLabel: 'Move anyway',
       danger: true,
     }))) return;
     const r = await fs.batch({ op: 'move', ids: items.map((n) => n.id), toPath: to });
     changed();
     if (r.failed.length) throw new Error(batchErr(items, r.failed));
-    toast.success(items.length > 1 ? `已移动 ${items.length} 项到 ${to}` : `已移动到 ${to}`);
+    toast.success(items.length > 1 ? `Moved ${items.length} items to ${to}` : `Moved to ${to}`);
   };
   const copyTo = async (items: Item[], to: string) => {
     const r = await fs.batch({ op: 'copy', ids: items.map((n) => n.id), toPath: to });
     changed();
     if (r.failed.length) throw new Error(batchErr(items, r.failed));
     clearSel.current?.();
-    toast.success(`已复制 ${r.ok} 项到 ${to}`);
+    toast.success(`Copied ${r.ok} items to ${to}`);
   };
 
   // 列定义 memo 化 (#23): 只在图片开关或搜索状态变化时重建, 表格 (TanStack 列定义) 不再每次 render 都重算;
@@ -362,7 +362,7 @@ export function Files({ path, go, isAdmin }: { path: string; go: (p: string) => 
   act$.current = { save, share, remove, full, changed, setLinking, expire, toggleStar, stars };
   const isSearch = !!searching;
   const columns = useMemo<Column<Node>[]>(() => [
-    { key: 'name', header: '名称', sort: (n) => (n.kind === 'dir' ? '0' : '1') + n.name.toLowerCase(), render: (n) => {
+    { key: 'name', header: 'Name', sort: (n) => (n.kind === 'dir' ? '0' : '1') + n.name.toLowerCase(), render: (n) => {
       const fi = fileIcon(n.kind, n.mime, n.name);
       return (
         <span className="flex min-w-0 items-center gap-2.5 sm:min-w-64">
@@ -374,43 +374,43 @@ export function Files({ path, go, isAdmin }: { path: string; go: (p: string) => 
               {n.kind === 'dir' ? '' : `${fmtSize(n.size)} · `}{fmtTime(n.updatedAt)}
             </span>
           </span>
-          {stars.has(n.id) && <span role="img" aria-label="已收藏" title="已收藏" className="inline-flex shrink-0"><Icon name="star" className="size-3.5 fill-current text-amber-400" /></span>}
+          {stars.has(n.id) && <span role="img" aria-label="Starred" title="Starred" className="inline-flex shrink-0"><Icon name="star" className="size-3.5 fill-current text-amber-400" /></span>}
           {n.expiresAt && <Expiry at={n.expiresAt} />}
           {isSearch && n.path && <span className="truncate font-mono text-xs text-muted-foreground">{parentOf(n.path)}</span>}
         </span>
       );
     } },
-    { key: 'size', header: '大小', align: 'right', hideOnMobile: true, sort: (n) => (n.kind === 'dir' ? -1 : n.size),
+    { key: 'size', header: 'Size', align: 'right', hideOnMobile: true, sort: (n) => (n.kind === 'dir' ? -1 : n.size),
       render: (n) => <span className="tabular-nums text-muted-foreground">{n.kind === 'dir' ? '' : fmtSize(n.size)}</span> },
-    { key: 'time', header: '修改时间', hideOnMobile: true, sort: (n) => n.updatedAt,
+    { key: 'time', header: 'Modified', hideOnMobile: true, sort: (n) => n.updatedAt,
       render: (n) => <span className="whitespace-nowrap tabular-nums text-muted-foreground">{fmtTime(n.updatedAt)}</span> },
     { key: 'op', header: '', align: 'right', render: (n) => (
       <div className="flex justify-end gap-0.5" onClick={(e) => e.stopPropagation()}>
         <span className="hidden gap-0.5 sm:flex">
-          {n.kind === 'file' && <IconButton name="download" label="下载" onClick={() => void act$.current.save(n).catch((e) => toast.error((e as Error).message))} />}
-          <IconButton name="share" label="分享" onClick={() => act$.current.share(n)} />
+          {n.kind === 'file' && <IconButton name="download" label="Download" onClick={() => void act$.current.save(n).catch((e) => toast.error((e as Error).message))} />}
+          <IconButton name="share" label="Share" onClick={() => act$.current.share(n)} />
         </span>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button size="icon-sm" variant="ghost" aria-label="更多" className="text-muted-foreground"><Icon name="more" /></Button>
+            <Button size="icon-sm" variant="ghost" aria-label="More" className="text-muted-foreground"><Icon name="more" /></Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="min-w-40">
-            {n.kind === 'file' && <DropdownMenuItem className="sm:hidden" onSelect={() => void act$.current.save(n).catch((e) => toast.error((e as Error).message))}><Icon name="download" /> 下载</DropdownMenuItem>}
-            <DropdownMenuItem className="sm:hidden" onSelect={() => act$.current.share(n)}><Icon name="share" /> 分享</DropdownMenuItem>
+            {n.kind === 'file' && <DropdownMenuItem className="sm:hidden" onSelect={() => void act$.current.save(n).catch((e) => toast.error((e as Error).message))}><Icon name="download" /> Download</DropdownMenuItem>}
+            <DropdownMenuItem className="sm:hidden" onSelect={() => act$.current.share(n)}><Icon name="share" /> Share</DropdownMenuItem>
             {n.kind === 'file' && (
               <DropdownMenuItem onSelect={() => act$.current.setLinking([n])}>
-                <Icon name="link" /> 复制链接…
+                <Icon name="link" /> Copy link…
               </DropdownMenuItem>
             )}
             <DropdownMenuItem onSelect={() => setPrompt({
-              title: '重命名', fields: [{ key: 'name', label: '新名称', value: n.name }],
+              title: 'Rename', fields: [{ key: 'name', label: 'New name', value: n.name }],
               onOk: async (v) => { await fs.move(n.id, undefined, v.name.trim()); act$.current.changed(); },
-            })}><Icon name="rename" /> 重命名</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setMoving([act$.current.full(n)])}><Icon name="move" /> 移动到…</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => act$.current.expire(n)}><Icon name="clock" /> 设置到期…</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => void act$.current.toggleStar(n)}><Icon name={act$.current.stars.has(n.id) ? 'starOff' : 'star'} /> {act$.current.stars.has(n.id) ? '取消收藏' : '收藏'}</DropdownMenuItem>
+            })}><Icon name="rename" /> Rename</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setMoving([act$.current.full(n)])}><Icon name="move" /> Move to…</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => act$.current.expire(n)}><Icon name="clock" /> Set expiry…</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void act$.current.toggleStar(n)}><Icon name={act$.current.stars.has(n.id) ? 'starOff' : 'star'} /> {act$.current.stars.has(n.id) ? 'Unstar' : 'Star'}</DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onSelect={() => void act$.current.remove([act$.current.full(n)])}><Icon name="trash" /> 删除</DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" onSelect={() => void act$.current.remove([act$.current.full(n)])}><Icon name="trash" /> Delete</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -431,12 +431,12 @@ export function Files({ path, go, isAdmin }: { path: string; go: (p: string) => 
       {/* 输入即在当前目录筛选; 回车不发请求, 全盘搜索是显式按钮 */}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button size="sm" variant={cat ? 'secondary' : 'outline'} aria-label="按类型筛选">
-            <Icon name="filter" /><span className="hidden sm:inline">{cat ? CATEGORY_LABEL[cat] : '类型'}</span>
+          <Button size="sm" variant={cat ? 'secondary' : 'outline'} aria-label="Filter by type">
+            <Icon name="filter" /><span className="hidden sm:inline">{cat ? CATEGORY_LABEL[cat] : 'Type'}</span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-36">
-          <DropdownMenuItem onSelect={() => setCat('')}><Icon name={cat ? 'files' : 'check'} /> 全部类型</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setCat('')}><Icon name={cat ? 'files' : 'check'} /> All types</DropdownMenuItem>
           <DropdownMenuSeparator />
           {CATEGORIES.map((c) => (
             <DropdownMenuItem key={c} onSelect={() => setCat(c)}><Icon name={cat === c ? 'check' : CAT_ICON[c]} /> {CATEGORY_LABEL[c]}</DropdownMenuItem>
@@ -444,59 +444,59 @@ export function Files({ path, go, isAdmin }: { path: string; go: (p: string) => 
         </DropdownMenuContent>
       </DropdownMenu>
       <form onSubmit={(e) => e.preventDefault()}>
-        <Input size="sm" className="w-40 sm:w-60" leading={<Icon name="search" />} placeholder="筛选当前目录" aria-label="筛选当前目录"
+        <Input size="sm" className="w-40 sm:w-60" leading={<Icon name="search" />} placeholder="Filter current folder" aria-label="Filter current folder"
           value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') setQ(''); }} />
       </form>
       {(needle || cat) && !searching && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button size="sm" variant="outline" aria-label="搜索"><Icon name="search" /><span className="hidden sm:inline">搜索</span></Button>
+            <Button size="sm" variant="outline" aria-label="Search"><Icon name="search" /><span className="hidden sm:inline">Search</span></Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="min-w-48">
-            <DropdownMenuItem onSelect={() => void runSearch(true)}><Icon name="folder" /> 搜索当前目录及子目录</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => void runSearch(false)}><Icon name="search" /> 搜索全部文件</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void runSearch(true)}><Icon name="folder" /> Search current folder and subfolders</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void runSearch(false)}><Icon name="search" /> Search all files</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button size="sm" variant={img.on ? 'secondary' : 'outline'} aria-label="图片预览">
-            <Icon name="image" /><span className="hidden sm:inline">{img.on ? `预览 ≤ ${img.maxMB} MB` : '图片预览'}</span>
+          <Button size="sm" variant={img.on ? 'secondary' : 'outline'} aria-label="Image preview">
+            <Icon name="image" /><span className="hidden sm:inline">{img.on ? `Preview ≤ ${img.maxMB} MB` : 'Image preview'}</span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-48">
           <DropdownMenuItem onSelect={() => setImg({ ...img, on: !img.on })}>
-            <Icon name={img.on ? 'close' : 'eye'} /> {img.on ? '关闭图片预览' : '在列表里显示图片'}
+            <Icon name={img.on ? 'close' : 'eye'} /> {img.on ? 'Turn off image preview' : 'Show images in list'}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           {[1, 2, 5, 10, 20].map((mb) => (
             <DropdownMenuItem key={mb} onSelect={() => setImg({ on: true, maxMB: mb })}>
-              <Icon name={img.on && img.maxMB === mb ? 'check' : 'image'} /> 只显示 ≤ {mb} MB 的图片
+              <Icon name={img.on && img.maxMB === mb ? 'check' : 'image'} /> Show images ≤ {mb} MB only
             </DropdownMenuItem>
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
-      <Button size="sm" variant="outline" aria-label={view === 'grid' ? '列表视图' : '网格视图'} title={view === 'grid' ? '切换到列表视图' : '切换到网格视图'}
+      <Button size="sm" variant="outline" aria-label={view === 'grid' ? 'List view' : 'Grid view'} title={view === 'grid' ? 'Switch to list view' : 'Switch to grid view'}
         onClick={() => setView(view === 'grid' ? 'list' : 'grid')}>
         <Icon name={view === 'grid' ? 'list' : 'grid'} />
       </Button>
-      <Button size="sm" variant="outline" aria-label="新建目录" onClick={() => setPrompt({
-        title: '新建目录', fields: [{ key: 'name', label: '目录名' }],
+      <Button size="sm" variant="outline" aria-label="New folder" onClick={() => setPrompt({
+        title: 'New folder', fields: [{ key: 'name', label: 'Folder name' }],
         onOk: async (v) => { await fs.mkdir(joinPath(path, v.name.trim())); changed(); },
       })}>
-        <Icon name="newFolder" /><span className="hidden sm:inline">新建目录</span>
+        <Icon name="newFolder" /><span className="hidden sm:inline">New folder</span>
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button size="sm" aria-label="上传"><Icon name="upload" /><span className="hidden sm:inline">上传</span></Button>
+          <Button size="sm" aria-label="Upload"><Icon name="upload" /><span className="hidden sm:inline">Upload</span></Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-44">
-          <DropdownMenuItem onSelect={() => picker.current?.click()}><Icon name="upload" /> 上传文件</DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => dirPicker.current?.click()}><Icon name="folderUp" /> 上传文件夹</DropdownMenuItem>
-          <DropdownMenuItem onSelect={fromUrl}><Icon name="globe" /> 从 URL 上传…</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => picker.current?.click()}><Icon name="upload" /> Upload files</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => dirPicker.current?.click()}><Icon name="folderUp" /> Upload folder</DropdownMenuItem>
+          <DropdownMenuItem onSelect={fromUrl}><Icon name="globe" /> Upload from URL…</DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => setSettings(true)}><Icon name="settings" /> 上传设置 (压缩 / WebP)…</DropdownMenuItem>
-          <DropdownMenuItem disabled><Icon name="clipboard" /> 也可以 Ctrl+V 粘贴</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setSettings(true)}><Icon name="settings" /> Upload settings (compression / WebP)…</DropdownMenuItem>
+          <DropdownMenuItem disabled><Icon name="clipboard" /> Or press Ctrl+V to paste</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
       <input ref={picker} type="file" multiple hidden onChange={(e) => {
@@ -512,12 +512,12 @@ export function Files({ path, go, isAdmin }: { path: string; go: (p: string) => 
   const bulk = (sel: Node[], clear: () => void) => (
     <>
       {sel.some((n) => n.kind === 'file') && (
-        <Button size="sm" variant="outline" aria-label="复制链接" onClick={() => setLinking(sel)}><Icon name="link" /><span className="hidden sm:inline">复制链接</span></Button>
+        <Button size="sm" variant="outline" aria-label="Copy link" onClick={() => setLinking(sel)}><Icon name="link" /><span className="hidden sm:inline">Copy link</span></Button>
       )}
-      <Button size="sm" variant="outline" aria-label="复制到" onClick={() => { clearSel.current = clear; setCopying(sel.map(full)); }}><Icon name="copy" /><span className="hidden sm:inline">复制到…</span></Button>
-      <Button size="sm" variant="outline" aria-label="批量重命名" onClick={() => { clearSel.current = clear; setRenaming(sel); }}><Icon name="rename" /><span className="hidden sm:inline">重命名</span></Button>
-      <Button size="sm" variant="outline" aria-label="移动到" onClick={() => setMoving(sel.map(full))}><Icon name="move" /><span className="hidden sm:inline">移动到…</span></Button>
-      <Button size="sm" variant="destructive" aria-label="删除" onClick={() => void remove(sel.map(full), clear)}><Icon name="trash" /><span className="hidden sm:inline">删除</span></Button>
+      <Button size="sm" variant="outline" aria-label="Copy to" onClick={() => { clearSel.current = clear; setCopying(sel.map(full)); }}><Icon name="copy" /><span className="hidden sm:inline">Copy to…</span></Button>
+      <Button size="sm" variant="outline" aria-label="Batch rename" onClick={() => { clearSel.current = clear; setRenaming(sel); }}><Icon name="rename" /><span className="hidden sm:inline">Rename</span></Button>
+      <Button size="sm" variant="outline" aria-label="Move to" onClick={() => setMoving(sel.map(full))}><Icon name="move" /><span className="hidden sm:inline">Move to…</span></Button>
+      <Button size="sm" variant="destructive" aria-label="Delete" onClick={() => void remove(sel.map(full), clear)}><Icon name="trash" /><span className="hidden sm:inline">Delete</span></Button>
     </>
   );
   // 网格视图的多选 (列表视图的多选在表格里)
@@ -530,12 +530,12 @@ export function Files({ path, go, isAdmin }: { path: string; go: (p: string) => 
     <Page
       eyebrow={<Crumbs path={path} go={go} />}
       icon={searching ? 'search' : path === '/' ? 'files' : 'folder'}
-      title={searching ? searchedQ : here ?? '全部文件'}
-      meta={loading ? <span className="inline-flex items-center gap-1.5"><Icon name="spinner" className="size-3.5 animate-spin" />加载中…</span> : searching
-        ? <><Meta icon="fileText">{searching.length} 条结果</Meta><button type="button" className="inline-flex items-center gap-1 text-brand hover:underline" onClick={() => setSearching(null)}><Icon name="back" className="size-3.5" />返回目录</button></>
+      title={searching ? searchedQ : here ?? 'All files'}
+      meta={loading ? <span className="inline-flex items-center gap-1.5"><Icon name="spinner" className="size-3.5 animate-spin" />Loading…</span> : searching
+        ? <><Meta icon="fileText">{searching.length} results</Meta><button type="button" className="inline-flex items-center gap-1 text-brand hover:underline" onClick={() => setSearching(null)}><Icon name="back" className="size-3.5" />Back to folder</button></>
         : needle || cat
-          ? <><Meta icon="search">当前目录 {list.length} / {rows.length} 项匹配</Meta><button type="button" className="inline-flex items-center gap-1 text-brand hover:underline" onClick={() => void runSearch(true)}><Icon name="search" className="size-3.5" />搜索子目录</button><button type="button" className="inline-flex items-center gap-1 text-brand hover:underline" onClick={() => void runSearch()}><Icon name="search" className="size-3.5" />搜索全部文件</button></>
-          : <><Meta icon="folder">{dirCount}</Meta><Meta icon="fileText">{list.length - dirCount}</Meta><span className="hidden items-center gap-1 sm:inline-flex"><Icon name="upload" className="size-3.5" />可拖入文件 / 文件夹或粘贴上传</span></>}
+          ? <><Meta icon="search">{list.length} of {rows.length} items match in this folder</Meta><button type="button" className="inline-flex items-center gap-1 text-brand hover:underline" onClick={() => void runSearch(true)}><Icon name="search" className="size-3.5" />Search subfolders</button><button type="button" className="inline-flex items-center gap-1 text-brand hover:underline" onClick={() => void runSearch()}><Icon name="search" className="size-3.5" />Search all files</button></>
+          : <><Meta icon="folder">{dirCount}</Meta><Meta icon="fileText">{list.length - dirCount}</Meta><span className="hidden items-center gap-1 sm:inline-flex"><Icon name="upload" className="size-3.5" />Drag files / folders here or paste to upload</span></>}
     >
       <div
         className={cn('relative rounded-xl transition-shadow', drag && 'ring-2 ring-brand ring-offset-4 ring-offset-background')}
@@ -558,9 +558,9 @@ export function Files({ path, go, isAdmin }: { path: string; go: (p: string) => 
             <div className="flex min-h-9 flex-wrap items-center justify-end gap-2">
               {pickedRows.length ? (
                 <>
-                  <Button size="sm" variant="ghost" aria-label="取消选择" onClick={clearPicked}><Icon name="close" /></Button>
-                  <span className="mr-auto text-sm">已选 {pickedRows.length} 项</span>
-                  <Button size="sm" variant="ghost" onClick={() => setPicked(new Set(list.map((n) => n.id)))}>全选</Button>
+                  <Button size="sm" variant="ghost" aria-label="Clear selection" onClick={clearPicked}><Icon name="close" /></Button>
+                  <span className="mr-auto text-sm">{pickedRows.length} selected</span>
+                  <Button size="sm" variant="ghost" onClick={() => setPicked(new Set(list.map((n) => n.id)))}>Select all</Button>
                   {bulk(pickedRows, clearPicked)}
                 </>
               ) : toolbar}
@@ -569,7 +569,7 @@ export function Files({ path, go, isAdmin }: { path: string; go: (p: string) => 
               onToggle={(n) => setPicked((s) => { const x = new Set(s); if (!x.delete(n.id)) x.add(n.id); return x; })}
               onOpen={(n) => { open(n).catch(fail); }}
               onContextMenu={(n, e) => rowMenu.open(e, n)}
-              empty={searching ? '没有匹配的文件' : '空目录, 把文件拖进来或点上传'} />
+              empty={searching ? 'No matching files' : 'Empty folder. Drag files here or click Upload.'} />
           </div>
         ) : (
         <DataTable
@@ -582,7 +582,7 @@ export function Files({ path, go, isAdmin }: { path: string; go: (p: string) => 
           bulkActions={bulk}
           onRowClick={(n) => { open(n).catch((e) => toast.error((e as Error).message)); }}
           onRowContextMenu={(n, e) => rowMenu.open(e, n)}
-          emptyText={searching ? '没有匹配的文件' : '空目录, 把文件拖进来或点上传'}
+          emptyText={searching ? 'No matching files' : 'Empty folder. Drag files here or click Upload.'}
           emptyIcon={searching ? 'search' : 'upload'}
         />
         )}
@@ -590,29 +590,29 @@ export function Files({ path, go, isAdmin }: { path: string; go: (p: string) => 
       <ContextMenu at={rowMenu.at} onClose={rowMenu.close}>
         {(n) => (
           <>
-            <DropdownMenuItem onSelect={() => void open(n).catch(fail)}><Icon name={n.kind === 'dir' ? 'folder' : 'eye'} /> {n.kind === 'dir' ? '打开' : '预览'}</DropdownMenuItem>
-            {n.kind === 'file' && <DropdownMenuItem onSelect={() => void save(n).catch(fail)}><Icon name="download" /> 下载</DropdownMenuItem>}
-            <DropdownMenuItem onSelect={() => share(n)}><Icon name="share" /> 分享</DropdownMenuItem>
-            {n.kind === 'file' && <DropdownMenuItem onSelect={() => setLinking([n])}><Icon name="link" /> 复制链接…</DropdownMenuItem>}
+            <DropdownMenuItem onSelect={() => void open(n).catch(fail)}><Icon name={n.kind === 'dir' ? 'folder' : 'eye'} /> {n.kind === 'dir' ? 'Open' : 'Preview'}</DropdownMenuItem>
+            {n.kind === 'file' && <DropdownMenuItem onSelect={() => void save(n).catch(fail)}><Icon name="download" /> Download</DropdownMenuItem>}
+            <DropdownMenuItem onSelect={() => share(n)}><Icon name="share" /> Share</DropdownMenuItem>
+            {n.kind === 'file' && <DropdownMenuItem onSelect={() => setLinking([n])}><Icon name="link" /> Copy link…</DropdownMenuItem>}
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => rename(n)}><Icon name="rename" /> 重命名</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setMoving([full(n)])}><Icon name="move" /> 移动到…</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => expire(n)}><Icon name="clock" /> 设置到期…</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => void toggleStar(n)}><Icon name={stars.has(n.id) ? 'starOff' : 'star'} /> {stars.has(n.id) ? '取消收藏' : '收藏'}</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => rename(n)}><Icon name="rename" /> Rename</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setMoving([full(n)])}><Icon name="move" /> Move to…</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => expire(n)}><Icon name="clock" /> Set expiry…</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void toggleStar(n)}><Icon name={stars.has(n.id) ? 'starOff' : 'star'} /> {stars.has(n.id) ? 'Unstar' : 'Star'}</DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem variant="destructive" onSelect={() => void remove([full(n)])}><Icon name="trash" /> 删除</DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" onSelect={() => void remove([full(n)])}><Icon name="trash" /> Delete</DropdownMenuItem>
           </>
         )}
       </ContextMenu>
       <ContextMenu at={blankMenu.at} onClose={blankMenu.close}>
         {() => (
           <>
-            <DropdownMenuItem onSelect={mkdir}><Icon name="newFolder" /> 新建目录</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => picker.current?.click()}><Icon name="upload" /> 上传文件</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => dirPicker.current?.click()}><Icon name="folderUp" /> 上传文件夹</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => void load()}><Icon name="refresh" /> 刷新</DropdownMenuItem>
+            <DropdownMenuItem onSelect={mkdir}><Icon name="newFolder" /> New folder</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => picker.current?.click()}><Icon name="upload" /> Upload files</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => dirPicker.current?.click()}><Icon name="folderUp" /> Upload folder</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void load()}><Icon name="refresh" /> Refresh</DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => setImg({ ...img, on: !img.on })}><Icon name={img.on ? 'close' : 'image'} /> {img.on ? '关闭图片预览' : '在列表里显示图片'}</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setImg({ ...img, on: !img.on })}><Icon name={img.on ? 'close' : 'image'} /> {img.on ? 'Turn off image preview' : 'Show images in list'}</DropdownMenuItem>
           </>
         )}
       </ContextMenu>

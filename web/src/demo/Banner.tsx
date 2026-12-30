@@ -33,17 +33,17 @@ function ResetButton() {
   return (
     <>
       <button type="button" className={linkCls} onClick={() => setOpen(true)}>
-        <Icon name="restore" className="size-3.5" /> 重置演示数据
+        <Icon name="restore" className="size-3.5" /> Reset demo data
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-sm">
-          <DialogHeader><DialogTitle>重置演示数据?</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Reset demo data?</DialogTitle></DialogHeader>
           <p className="text-[13px] leading-relaxed text-muted-foreground">
-            会清空你在演示里上传, 修改, 删除的全部内容, 恢复成初始示例数据。数据只在本浏览器里, 不影响任何人。
+            This clears everything you uploaded, changed, or deleted in the demo and restores the initial sample data. Data stays in this browser only and affects no one else.
           </p>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setOpen(false)}>取消</Button>
-            <Button variant="destructive" loading={busy} onClick={() => void run()}>重置</Button>
+            <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button variant="destructive" loading={busy} onClick={() => void run()}>Reset</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -57,16 +57,16 @@ export function DemoBanner() {
       <span className="flex min-w-0 items-center gap-2">
         <Icon name="info" className="text-brand" />
         <span>
-          <b className="font-semibold">纯前端演示</b>
-          <span className="text-muted-foreground">: 所有数据只保存在你的浏览器里, 不连接任何后端或 Telegram</span>
+          <b className="font-semibold">Frontend-only demo</b>
+          <span className="text-muted-foreground">: All data stays in your browser. No backend or Telegram connection.</span>
         </span>
       </span>
       <span className="ml-auto flex flex-wrap items-center gap-0.5">
         <a className={linkCls} href={REPO} target="_blank" rel="noreferrer">
-          <Icon name="code" className="size-3.5" /> 源码仓库
+          <Icon name="code" className="size-3.5" /> Source repository
         </a>
         <a className={linkCls} href={DEPLOY_DOC} target="_blank" rel="noreferrer">
-          <Icon name="rocket" className="size-3.5" /> 部署自己的网盘
+          <Icon name="rocket" className="size-3.5" /> Deploy your own drive
         </a>
         <ResetButton />
       </span>

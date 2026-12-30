@@ -8,10 +8,10 @@ export function DemoLoginNote() {
   return (
     <div className="rounded-lg border border-brand/30 bg-brand-soft p-3 text-[12.5px] leading-relaxed">
       <div className="mb-1 flex items-center gap-1.5 font-semibold">
-        <Icon name="shield" className="text-brand" /> 这是纯前端演示
+        <Icon name="shield" className="text-brand" /> This is a frontend-only demo
       </div>
       <p className="text-muted-foreground">
-        接口都在浏览器内模拟, 数据存在本地 IndexedDB, 不连接任何后端或 Telegram。任意令牌都能进入, 已为你预填 <code className="text-foreground">{DEMO_TOKEN}</code>。
+        All API calls are simulated in the browser, and data is stored locally in IndexedDB with no backend or Telegram connection. Any token works, and we&apos;ve prefilled <code className="text-foreground">{DEMO_TOKEN}</code> for you.
       </p>
     </div>
   );

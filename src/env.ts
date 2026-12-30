@@ -26,6 +26,10 @@ export interface Env {
   DAV_QUOTA_GB?: string;
   /** 随机图 API (#22) 的图片目录, 如 /random。不设则 /random 返回 404 */
   RANDOM_DIR?: string;
+  /** Telegram QR login: comma-separated numeric user ids allowed to sign in; unset means only the storage channel creator */
+  TG_LOGIN_USERS?: string;
+  /** Telegram QR login Bot: numeric id or @username; unset means the first active Bot */
+  TG_LOGIN_BOT?: string;
 }
 
 /** 当前请求的身份 */

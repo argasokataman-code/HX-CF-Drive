@@ -2,7 +2,8 @@
 import { Hono, type Context } from 'hono';
 import type { AppEnv, Env } from '../env';
 import { chunkSizeOf, num, publicOrigin } from '../env';
-import { activeChannels, allBots, type BotRow, decodeBots, invalidateBotCache, invalidateChannelCache, sealToken, tgCall } from '../drivers/tg';
+import { authRoutes } from './auth';
+import { activeChannels, allBots, type BotRow, clearCooldown, decodeBots, invalidateBotCache, invalidateChannelCache, sealToken, tgCall, TgFatal } from '../drivers/tg';
 import { forgetToken, requireScope } from '../lib/auth';
 import { signLink } from '../lib/sign';
 import {
@@ -12,7 +13,7 @@ import {
 import { HttpError, newId, now, sha256Hex } from '../lib/util';
 import { canReveal, openApiToken, sealApiToken } from '../lib/tokenSeal';
 import { runMaintenance } from '../services/maintenance';
-import { checkUrl, fetchMore, fetchStart } from '../services/fetchurl';
+import { checkRemoteHeaders, checkUrl, fetchMore, fetchStart } from '../services/fetchurl';
 import { EXPORT_PAGE, exportPage, IMPORT_BATCH, importRows, TABLES } from '../services/backup';
 import { cachedStats, invalidateStats, liveUsage, putStats, STAT_KEYS, usageFromCounters } from '../services/stats';
 import { ensureParts, IMMUTABLE, loadBlob, serveNode } from '../services/serve';
@@ -22,6 +23,7 @@ import { type Category, CATEGORIES, categorySql } from '../lib/category';
 import { trash } from './trash';
 
 export const api = new Hono<AppEnv>();
+api.route('/auth', authRoutes);
 
 type C = Context<AppEnv>;
 
@@ -332,20 +334,23 @@ api.post('/fs/expire', requireScope('write'), async (c) => {
  * 一次 1 片 (FETCH_CHUNKS, 远程响应体原样直通 TG); 更大的返回 { done:false, ticket, receipts, next }, 客户端用 /uploads/fetch 续拉, 再 /uploads/commit。
  */
 api.post('/fs/fetch', requireScope('write'), async (c) => {
-  const b = await c.req.json<{ url: string; parentId?: string; path?: string; name?: string; overwrite?: boolean; expiresIn?: number }>();
+  const b = await c.req.json<{ url: string; parentId?: string; path?: string; name?: string; overwrite?: boolean; expiresIn?: number; headers?: Record<string, string> }>();
   const url = checkUrl(b.url);
+  const headers = checkRemoteHeaders(b.headers, url);
   const expiresAt = ttlAt(b.expiresIn);
   const p = c.get('principal');
   const parent = b.parentId ? await locate(c, b.parentId) : await mkdirp(c.env, p.rootId, b.path ?? '/');
-  const r = await fetchStart(c.env, p, url, { parentId: parent.id, parent, name: b.name, overwrite: b.overwrite, expiresAt });
+  const r = await fetchStart(c.env, p, url, { parentId: parent.id, parent, name: b.name, overwrite: b.overwrite, expiresAt }, headers);
   if (r.done) return c.json({ done: true, node: publicNode(r.node), url: await linkFor(c, r.node) });
   return c.json(r);
 });
 
-/** URL 远程上传续拉: { ticket, url, from } → { receipts, next } (next 为 null 表示拉完了) */
+/** URL 远程上传续拉: { ticket, url, from, headers? } → { receipts, next } (next 为 null 表示拉完了) */
 api.post('/uploads/fetch', requireScope('write'), async (c) => {
-  const b = await c.req.json<{ ticket: string; url: string; from: number }>();
-  return c.json(await fetchMore(c.env, c.get('principal'), b.ticket, checkUrl(b.url), Number(b.from)));
+  const b = await c.req.json<{ ticket: string; url: string; from: number; headers?: Record<string, string> }>();
+  const url = checkUrl(b.url);
+  const headers = checkRemoteHeaders(b.headers, url);
+  return c.json(await fetchMore(c.env, c.get('principal'), b.ticket, url, Number(b.from), headers));
 });
 
 /** 第 1 步: 申请上传。带 sha256 时可能直接秒传完成 */
@@ -593,6 +598,12 @@ api.get('/me', requireScope(), (c) => {
   return c.json({ scopes: [...p.scopes], rootId: p.rootId });
 });
 
+async function channelAdminChecks(env: Env, token: string, botId: number): Promise<Record<string, string>> {
+  const check: Record<string, string> = {};
+  for (const ch of await activeChannels(env)) check[ch] = await adminStatus(token, ch, botId);
+  return check;
+}
+
 api.post('/admin/bots', requireScope('admin'), async (c) => {
   const { token } = await c.req.json<{ token: string }>();
   const me = await tgCall<{ id: number; username: string; is_bot: boolean }>(token, 'getMe');
@@ -602,9 +613,32 @@ api.post('/admin/bots', requireScope('admin'), async (c) => {
   invalidateBotCache();
   invalidateStats();
   // 检查它在每个频道里是不是管理员
-  const check: Record<string, string> = {};
-  for (const ch of await activeChannels(c.env)) check[ch] = await adminStatus(token, ch, me.id);
-  return c.json({ id: String(me.id), username: me.username, channels: check });
+  return c.json({ id: String(me.id), username: me.username, channels: await channelAdminChecks(c.env, token, me.id) });
+});
+
+/** Reconnect an existing Bot with a fresh token from BotFather (/token). Same Bot id only; old files stay accessible. */
+api.post('/admin/bots/:id/reconnect', requireScope('admin'), async (c) => {
+  const id = c.req.param('id');
+  const { token } = await c.req.json<{ token?: string }>();
+  const clean = (token ?? '').trim();
+  if (!/^\d+:[A-Za-z0-9_-]+$/.test(clean)) throw new HttpError(400, 'invalid bot token');
+  const exists = await c.env.DB.prepare('SELECT id FROM bots WHERE id = ?').bind(id).first<{ id: string }>();
+  if (!exists) throw new HttpError(404, 'bot not found');
+  let me: { id: number; username: string; is_bot: boolean };
+  try {
+    me = await tgCall<{ id: number; username: string; is_bot: boolean }>(clean, 'getMe');
+  } catch (e) {
+    if (e instanceof TgFatal) throw new HttpError(400, `Telegram rejected the token: ${e.message}`);
+    throw e;
+  }
+  if (String(me.id) !== id) throw new HttpError(400, `token belongs to @${me.username} (${me.id}), not bot ${id}`);
+  await c.env.DB.prepare("UPDATE bots SET token = ?, username = ?, status = 'active', last_error = NULL WHERE id = ?")
+    .bind(await sealToken(c.env, clean), me.username, id)
+    .run();
+  invalidateBotCache();
+  invalidateStats();
+  clearCooldown(id);
+  return c.json({ id, username: me.username, channels: await channelAdminChecks(c.env, clean, me.id) });
 });
 
 api.delete('/admin/bots/:id', requireScope('admin'), async (c) => {

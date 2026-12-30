@@ -13,7 +13,7 @@ run_worker_first = false
 [[d1_databases]]
 binding = "DB"
 database_name = "hx-cf-drive"
-database_id = "REPLACE_WITH_YOUR_D1_ID"
+database_id = "f5cca07b-9efa-404c-8fc5-bc37bd97fa4c"
 migrations_dir = "migrations"
 
 # 每 6 小时: Bot 探活, 回收站清理, 删除孤儿分片, 清扫放弃上传的消息。
@@ -44,6 +44,9 @@ ORPHAN_SWEEP = "1"
 # PUBLIC_URL = "https://drive.example.com"
 # 随机图 API (/random) 的图片目录, 只取这个目录子树里的图片; 不设则关闭
 # RANDOM_DIR = "/random"
+# Telegram 扫码登录: 指定 Bot (id 或 @username) 和/或允许的数字用户 id (逗号分隔)
+# TG_LOGIN_BOT = "@tCloud_drive_bot"
+# TG_LOGIN_USERS = "123456789"
 
 # 机密信息用 `wrangler secret put` 设置, 不要写在这里:
 #   ADMIN_TOKEN   管理员令牌

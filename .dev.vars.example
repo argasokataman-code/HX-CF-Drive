@@ -2,3 +2,6 @@ ADMIN_TOKEN=change-me-admin
 SIGNING_KEY=change-me-signing-key-32-bytes-or-more
 BOT_TOKENS=123456:AAAA,654321:BBBB
 TOKEN_ENC_KEY=change-me-token-enc-key-32-bytes-or-more
+# 可选: Telegram 扫码登录 (不设时用第一个 active Bot, 只允许存储频道 creator)
+# TG_LOGIN_BOT=@your_bot
+# TG_LOGIN_USERS=123456789

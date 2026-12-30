@@ -63,9 +63,9 @@ footer{margin-top:24px;color:var(--muted);font-size:12px;text-align:center}
 `;
 
 function layout(title: string, body: string): string {
-  return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">`
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">`
     + `<meta name="robots" content="noindex"><title>${esc(title)}</title><style>${CSS}</style></head>`
-    + `<body><main>${body}<footer>HX-CF-Drive 分享</footer></main></body></html>`;
+    + `<body><main>${body}<footer>HX-CF-Drive Share</footer></main></body></html>`;
 }
 
 /** 分享页里的链接: path 里每段都已 encodeURIComponent (服务端 splitPath 逐段解码), 不带密码 (密码换成了 Cookie) */
@@ -87,26 +87,26 @@ function decodeSeg(s: string): string {
 /** 密码页: 表单 POST 回 /s/:id, 密码不进地址栏; path 带上, 输对后回到原来的子目录 */
 export function passwordPage(id: string, path: string, opts: { wrong?: boolean; locked?: number } = {}): string {
   const msg = opts.locked
-    ? `<p class="err">密码错误次数太多, 请 ${Math.ceil(opts.locked / 60)} 分钟后再试。</p>`
-    : opts.wrong ? '<p class="err">密码不对, 请重试。</p>' : '';
+    ? `<p class="err">Too many wrong password attempts. Please try again in ${Math.ceil(opts.locked / 60)} minutes.</p>`
+    : opts.wrong ? '<p class="err">Incorrect password. Please try again.</p>' : '';
   const off = opts.locked ? ' disabled' : '';
-  return layout('需要密码', `<div class="eyebrow">${icon('lock')} 分享</div><h1>这个分享需要密码</h1><div class="meta">输入分享者给你的密码后查看。</div>`
+  return layout('Password required', `<div class="eyebrow">${icon('lock')} Share</div><h1>This share is password-protected</h1><div class="meta">Enter the password the sharer gave you to view it.</div>`
     + `<form class="card pad" method="post" action="/s/${encodeURIComponent(id)}">${msg}`
     + `<input type="hidden" name="path" value="${esc(path)}">`
-    + `<input type="password" name="p" placeholder="密码" autocomplete="off" autofocus required${off}>`
-    + `<button class="btn primary" type="submit"${off}>查看</button></form>`);
+    + `<input type="password" name="p" placeholder="Password" autocomplete="off" autofocus required${off}>`
+    + `<button class="btn primary" type="submit"${off}>View</button></form>`);
 }
 
 export function errorPage(title: string, detail: string): string {
-  return layout(title, `<div class="eyebrow">分享</div><h1>${esc(title)}</h1><div class="meta">${esc(detail)}</div>`);
+  return layout(title, `<div class="eyebrow">Share</div><h1>${esc(title)}</h1><div class="meta">${esc(detail)}</div>`);
 }
 
 export function filePage(id: string, node: NodeRow, sub?: string): string {
   const base: Record<string, string> = sub ? { path: sub } : {};
-  return layout(node.name, `<div class="eyebrow">${icon('file')} 文件分享</div><h1>${esc(node.name)}</h1>`
+  return layout(node.name, `<div class="eyebrow">${icon('file')} File share</div><h1>${esc(node.name)}</h1>`
     + `<div class="meta"><span>${fmtSize(node.size)}</span><span>${esc(node.mime ?? '')}</span><span>${fmtTime(node.updated_at)}</span></div>`
-    + `<div class="actions"><a class="btn primary" href="${esc(href(id, { ...base, download: '1' }))}">${icon('download')} 下载</a>`
-    + `<a class="btn" href="${esc(href(id, { ...base, raw: '1' }))}" target="_blank" rel="noopener">${icon('open')} 在浏览器打开</a></div>`);
+    + `<div class="actions"><a class="btn primary" href="${esc(href(id, { ...base, download: '1' }))}">${icon('download')} Download</a>`
+    + `<a class="btn" href="${esc(href(id, { ...base, raw: '1' }))}" target="_blank" rel="noopener">${icon('open')} Open in browser</a></div>`);
 }
 
 /** 文件夹: sub 是相对分享根的路径 ('' 为根本身) */
@@ -117,14 +117,14 @@ export function dirPage(id: string, root: NodeRow, sub: string, children: NodeRo
   const rows = children.map((n) => {
     const p = joinPath(sub || '/', n.name);
     if (n.kind === 'dir') {
-      return `<div class="row dir">${icon('folder')}<a class="name" href="${esc(href(id, { path: p }))}">${esc(n.name)}</a><span class="size">文件夹</span></div>`;
+      return `<div class="row dir">${icon('folder')}<a class="name" href="${esc(href(id, { path: p }))}">${esc(n.name)}</a><span class="size">Folder</span></div>`;
     }
     return `<div class="row">${icon('file')}<a class="name" href="${esc(href(id, { path: p }))}">${esc(n.name)}</a><span class="size">${fmtSize(n.size)}</span>`
-      + `<a class="btn icon" title="下载" aria-label="下载 ${esc(n.name)}" href="${esc(href(id, { path: p, download: '1' }))}">${icon('download')}</a></div>`;
+      + `<a class="btn icon" title="Download" aria-label="Download ${esc(n.name)}" href="${esc(href(id, { path: p, download: '1' }))}">${icon('download')}</a></div>`;
   }).join('');
   const title = segs.length ? decodeSeg(segs[segs.length - 1]) : root.name;
   const files = children.filter((n) => n.kind === 'file').length;
-  return layout(title, `<div class="eyebrow">${icon('folder')} 文件夹分享</div><h1>${esc(title)}</h1>`
-    + `<div class="meta"><span>${children.length - files} 个文件夹</span><span>${files} 个文件</span></div>`
-    + `<nav class="crumbs">${crumbs.join('')}</nav><div class="card">${rows || '<div class="empty">空文件夹</div>'}</div>`);
+  return layout(title, `<div class="eyebrow">${icon('folder')} Folder share</div><h1>${esc(title)}</h1>`
+    + `<div class="meta"><span>${children.length - files} folders</span><span>${files} files</span></div>`
+    + `<nav class="crumbs">${crumbs.join('')}</nav><div class="card">${rows || '<div class="empty">This folder is empty</div>'}</div>`);
 }

@@ -4,7 +4,7 @@
  */
 export const CATEGORIES = ['image', 'video', 'audio', 'doc', 'archive', 'other'] as const;
 export type Category = (typeof CATEGORIES)[number];
-export const CATEGORY_LABEL: Record<Category, string> = { image: '图片', video: '视频', audio: '音频', doc: '文档', archive: '压缩包', other: '其他' };
+export const CATEGORY_LABEL: Record<Category, string> = { image: 'Image', video: 'Video', audio: 'Audio', doc: 'Documents', archive: 'Archives', other: 'Other' };
 
 const EXT: Record<Exclude<Category, 'other'>, string[]> = {
   image: ['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp', 'svg', 'heic', 'ico', 'tif', 'tiff'],

@@ -63,8 +63,8 @@ export function PromptDialog({ req, onClose }: { req: PromptRequest | null; onCl
             </Field>
           ))}
           <DialogFooter>
-            <Button type="button" variant="ghost" onClick={onClose}>取消</Button>
-            <Button type="submit" loading={busy}>{req?.okText ?? '确定'}</Button>
+            <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
+            <Button type="submit" loading={busy}>{req?.okText ?? 'Confirm'}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

@@ -62,7 +62,7 @@ export async function compressImage(file: File, p: CompressPrefs): Promise<File 
       c.width = w;
       c.height = h;
       c.getContext('2d')!.drawImage(bmp, 0, 0, w, h);
-      blob = await new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('编码失败'))), type, q));
+      blob = await new Promise<Blob>((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Encoding failed'))), type, q));
     }
     // 浏览器不支持目标格式时会悄悄退回 PNG; 结果更大且尺寸 / 格式都没变时没意义
     if (blob.type !== type) return null;

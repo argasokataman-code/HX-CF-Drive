@@ -37,35 +37,35 @@ export function TokenDialog({ req, onClose }: { req: TokenDialogRequest | null; 
       <DialogContent className="max-h-[90svh] overflow-y-auto sm:max-w-xl" showCloseButton={!once} onInteractOutside={guard} onEscapeKeyDown={guard}
         onOpenAutoFocus={(e) => { if (!req?.created) e.preventDefault(); }}>
         <DialogHeader>
-          <DialogTitle>{req?.created ? `令牌「${req.name}」已创建` : `令牌「${req?.name ?? ''}」`}</DialogTitle>
-          <DialogDescription>权限 {req?.scopes || '无'} · 根目录 {req?.root}</DialogDescription>
+          <DialogTitle>{req?.created ? `Token "${req.name}" created` : `Token "${req?.name ?? ''}"`}</DialogTitle>
+          <DialogDescription>Scopes {req?.scopes || 'none'} · Root folder {req?.root}</DialogDescription>
         </DialogHeader>
         {once && (
           <Alert variant="warning">
             <Icon name="key" />
-            <AlertTitle>只显示这一次</AlertTitle>
-            <AlertDescription>部署没有配置 TOKEN_ENC_KEY, 服务端只保存哈希, 关闭后无法再查看。请先复制并存好。</AlertDescription>
+            <AlertTitle>Shown only once</AlertTitle>
+            <AlertDescription>This deployment does not have TOKEN_ENC_KEY configured, so the server only stores a hash. You cannot view it again after closing. Copy and save it first.</AlertDescription>
           </Alert>
         )}
         {legacy && (
           <Alert>
             <Icon name="lock" />
-            <AlertTitle>旧令牌，无法再次查看</AlertTitle>
-            <AlertDescription>它建于可再次查看功能之前, 服务端只存了哈希。下面示例里的令牌请换成你保存的那份; 找不到就删掉重建。</AlertDescription>
+            <AlertTitle>Legacy token, cannot be viewed again</AlertTitle>
+            <AlertDescription>It was created before the reveal feature existed, so the server only stored a hash. Replace the token in the examples below with the copy you saved; if you cannot find it, delete this token and create a new one.</AlertDescription>
           </Alert>
         )}
         {!legacy && (
-          <Field label="令牌" description={req?.reveal ? '之后也能在后台令牌列表里再次查看, 每次查看都会记录。' : undefined}>
+          <Field label="Token" description={req?.reveal ? 'You can view it again later in the Admin token list; every view is recorded.' : undefined}>
             <div className="flex gap-2">
-              <Input ref={input} readOnly value={value} aria-label="令牌" className="font-mono text-xs" onFocus={(e) => shown && e.currentTarget.select()} />
-              {req?.reveal && !req.created && <IconButton name={shown ? 'eyeOff' : 'eye'} label={busy ? '读取中…' : shown ? '隐藏' : '显示'} onClick={() => void toggle()} />}
-              <Button type="button" variant="outline" onClick={() => void copyWithToast(shown ?? req!.reveal!())}><Icon name="copy" />复制</Button>
+              <Input ref={input} readOnly value={value} aria-label="Token" className="font-mono text-xs" onFocus={(e) => shown && e.currentTarget.select()} />
+              {req?.reveal && !req.created && <IconButton name={shown ? 'eyeOff' : 'eye'} label={busy ? 'Loading…' : shown ? 'Hide' : 'Show'} onClick={() => void toggle()} />}
+              <Button type="button" variant="outline" onClick={() => void copyWithToast(shown ?? req!.reveal!())}><Icon name="copy" />Copy</Button>
             </div>
           </Field>
         )}
         {req && <TokenUsage root={req.root} shown={shown} token={shown ? undefined : req.reveal} />}
         <DialogFooter>
-          <Button type="button" onClick={onClose}>{once ? '我已保存' : '关闭'}</Button>
+          <Button type="button" onClick={onClose}>{once ? 'I have saved it' : 'Close'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

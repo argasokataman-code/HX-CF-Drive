@@ -112,8 +112,8 @@ describe('分享页 (v0.4)', () => {
     const pw = passwordPage('abc', '/a/b', { wrong: true });
     expect(pw).toContain('method="post"');
     expect(pw).toContain('name="path" value="/a/b"');
-    expect(pw).toContain('密码不对');
-    expect(passwordPage('abc', '', { locked: 600 })).toContain('10 分钟');
+    expect(pw).toContain('Incorrect password');
+    expect(passwordPage('abc', '', { locked: 600 })).toContain('10 minutes');
     expect(fmtSize(10 * 1024 ** 3)).toBe('10.0 GB');
   });
   it('密码表单: 错了 401 页面, 对了 303 发 Cookie, 带 Cookie 不用再给密码', async () => {
@@ -127,7 +127,7 @@ describe('分享页 (v0.4)', () => {
     const post = (p: string) => app.request('/s/abc', { method: 'POST', body: new URLSearchParams({ p, path: '/x' }) }, env);
     const bad = await post('no');
     expect(bad.status).toBe(401);
-    expect(await bad.text()).toContain('密码不对');
+    expect(await bad.text()).toContain('Incorrect password');
     const ok = await post('pw');
     expect(ok.status).toBe(303);
     expect(ok.headers.get('location')).toBe('/s/abc?path=%2Fx');

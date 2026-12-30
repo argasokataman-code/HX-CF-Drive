@@ -67,6 +67,6 @@ export function fromClipboard(data: DataTransfer | null): File[] {
   return [...data.files].map((f, i) => {
     if (f.name && !/^image\.(png|jpe?g|gif|webp)$/i.test(f.name)) return f;
     const ext = (f.type.split('/')[1] || 'png').replace('jpeg', 'jpg').replace(/\+.*$/, '');
-    return new File([f], `粘贴-${stamp}${i ? `-${i}` : ''}.${ext}`, { type: f.type, lastModified: f.lastModified });
+    return new File([f], `pasted-${stamp}${i ? `-${i}` : ''}.${ext}`, { type: f.type, lastModified: f.lastModified });
   });
 }

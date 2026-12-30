@@ -32,8 +32,8 @@ export function Topology() {
       }));
       if (check) {
         const bad = Object.values(r.perms).filter((v) => !v.startsWith('ok') && v !== 'unchecked').length;
-        if (bad) toast.warning(`${bad} 对 Bot 和频道的权限有问题, 红线标出`);
-        else toast.success('权限检查完成');
+        if (bad) toast.warning(`${bad} Bot-channel pairs have permission issues, marked in red`);
+        else toast.success('Permission check complete');
       }
     } catch (e) {
       toast.error((e as Error).message);
@@ -82,23 +82,23 @@ export function Topology() {
     <Card className="gap-3 p-3 md:p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="grid gap-0.5">
-          <div className="flex items-center gap-2 font-semibold"><Icon name="tree" className="size-4 text-brand" />存储拓扑</div>
+          <div className="flex items-center gap-2 font-semibold"><Icon name="tree" className="size-4 text-brand" />Storage Topology</div>
           <div className="text-xs text-muted-foreground">
-            {t ? <>{liveBots} / {t.bots.length} 个 Bot 可用, 写入 {liveChans} / {t.channels.length} 个频道, {counted ? <>共 {total?.n ?? 0} 片 · {fmtSize(total?.bytes ?? 0)}</> : '分片未统计'}</> : <span className="inline-flex items-center gap-1.5"><Icon name="spinner" className="size-3.5 animate-spin" />加载中…</span>}
+            {t ? <>{liveBots} / {t.bots.length} Bots available, writing to {liveChans} / {t.channels.length} channels, {counted ? <>{total?.n ?? 0} chunks · {fmtSize(total?.bytes ?? 0)}</> : 'chunks not counted'}</> : <span className="inline-flex items-center gap-1.5"><Icon name="spinner" className="size-3.5 animate-spin" />Loading…</span>}
           </div>
         </div>
         <div className="flex gap-1.5">
           {counted
-            ? <Button size="sm" variant="outline" loading={busy === 'fresh'} onClick={() => void load(false, true)}><Icon name="refresh" /><span className="hidden sm:inline">重新统计</span></Button>
-            : <Button size="sm" variant="outline" loading={busy === 'usage'} onClick={() => void load(false, false, true)}><Icon name="database" /><span className="hidden sm:inline">统计分片</span></Button>}
-          <Button size="sm" variant="outline" loading={busy === 'check'} onClick={() => void load(true)}><Icon name="shield" /><span className="hidden sm:inline">检查权限</span></Button>
+            ? <Button size="sm" variant="outline" loading={busy === 'fresh'} onClick={() => void load(false, true)}><Icon name="refresh" /><span className="hidden sm:inline">Recount</span></Button>
+            : <Button size="sm" variant="outline" loading={busy === 'usage'} onClick={() => void load(false, false, true)}><Icon name="database" /><span className="hidden sm:inline">Count chunks</span></Button>}
+          <Button size="sm" variant="outline" loading={busy === 'check'} onClick={() => void load(true)}><Icon name="shield" /><span className="hidden sm:inline">Check permissions</span></Button>
         </div>
       </div>
       {g && (t!.bots.length === 0 || t!.channels.length === 0) ? (
-        <div className="grid h-32 place-items-center text-sm text-muted-foreground">先在下面添加 Bot 和频道</div>
+        <div className="grid h-32 place-items-center text-sm text-muted-foreground">Add Bots and channels below first</div>
       ) : g && (
         <div className="overflow-x-auto">
-          <svg viewBox={`0 0 ${W} ${g.H}`} className="min-w-[560px] w-full" role="img" aria-label="Bot 与频道的拓扑">
+          <svg viewBox={`0 0 ${W} ${g.H}`} className="min-w-[560px] w-full" role="img" aria-label="Bot and channel topology">
             {g.edges.map((e) => {
               const b = g.bots.find((x) => x.id === e.b);
               const c = g.channels.find((x) => x.id === e.c);
@@ -112,7 +112,7 @@ export function Topology() {
                   strokeDasharray={e.writable ? undefined : '5 4'}
                   className={cn('transition-opacity', bad ? 'stroke-destructive' : e.n ? 'stroke-brand' : 'stroke-muted-foreground/40', !at(e.b) && !at(e.c) && hover !== k ? 'opacity-15' : e.n ? 'opacity-80' : 'opacity-100')}
                   onMouseEnter={() => setHover(k)} onMouseLeave={() => setHover(null)}>
-                  <title>{`@${b.username ?? b.id} → ${c.title || c.id}${counted ? `\n${e.n} 片 · ${fmtSize(e.bytes)}` : ''}${e.writable ? '' : '\n(不再写入, 只读取)'}${e.perm ? `\n权限: ${e.perm}` : ''}`}</title>
+                  <title>{`@${b.username ?? b.id} → ${c.title || c.id}${counted ? `\n${e.n} chunks · ${fmtSize(e.bytes)}` : ''}${e.writable ? '' : '\n(read-only, no longer written to)'}${e.perm ? `\nPermissions: ${e.perm}` : ''}`}</title>
                 </path>
               );
             })}
@@ -122,8 +122,8 @@ export function Topology() {
                 <rect width={BOX_W} height={BOX_H} rx={8} className={cn('fill-card', b.status === 'active' ? 'stroke-border' : 'stroke-destructive/60')} strokeWidth={1} />
                 <circle cx={14} cy={BOX_H / 2} r={4} className={b.status === 'active' ? 'fill-emerald-500' : 'fill-destructive'} />
                 <text x={26} y={19} className="fill-foreground font-mono text-[12px]">{cut(`@${b.username ?? b.id}`, 28)}</text>
-                <text x={26} y={35} className="fill-muted-foreground text-[11px]">{!counted ? (b.status === 'active' ? '可用' : '失效') : b.status === 'active' ? `${b.n} 片 · ${fmtSize(b.bytes)}` : `失效 · ${b.n} 片待重绑`}</text>
-                <title>{`@${b.username ?? b.id} (${b.id})\n状态: ${b.status}`}</title>
+                <text x={26} y={35} className="fill-muted-foreground text-[11px]">{!counted ? (b.status === 'active' ? 'Available' : 'Inactive') : b.status === 'active' ? `${b.n} chunks · ${fmtSize(b.bytes)}` : `Inactive · ${b.n} chunks to rebind`}</text>
+                <title>{`@${b.username ?? b.id} (${b.id})\nStatus: ${b.status}`}</title>
               </g>
             ))}
             {g.channels.map((c) => (
@@ -131,17 +131,17 @@ export function Topology() {
                 onMouseEnter={() => setHover(c.id)} onMouseLeave={() => setHover(null)}>
                 <rect width={BOX_W} height={BOX_H} rx={8} className={cn('fill-card', c.status === 'active' ? 'stroke-border' : c.status === 'readonly' ? 'stroke-amber-500/70' : 'stroke-destructive/60')} strokeWidth={1}
                   strokeDasharray={c.status === 'readonly' ? '4 3' : undefined} />
-                <text x={12} y={19} className="fill-foreground text-[12px]">{cut(c.title || c.id, 20)}{c.status !== 'active' ? (c.status === 'readonly' ? ' · 只读' : ' · 失效') : ''}</text>
-                <text x={12} y={35} className="fill-muted-foreground font-mono text-[11px]">{counted ? `${c.n} 片 · ${fmtSize(c.bytes)}` : c.id}</text>
-                <title>{`${c.title || ''} ${c.id}\n状态: ${c.status}`}</title>
+                <text x={12} y={19} className="fill-foreground text-[12px]">{cut(c.title || c.id, 20)}{c.status !== 'active' ? (c.status === 'readonly' ? ' · Read-only' : ' · Inactive') : ''}</text>
+                <text x={12} y={35} className="fill-muted-foreground font-mono text-[11px]">{counted ? `${c.n} chunks · ${fmtSize(c.bytes)}` : c.id}</text>
+                <title>{`${c.title || ''} ${c.id}\nStatus: ${c.status}`}</title>
               </g>
             ))}
           </svg>
           <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
-            <span className="inline-flex items-center gap-1.5"><svg width="22" height="6"><line x1="0" y1="3" x2="22" y2="3" strokeWidth="3" className="stroke-brand" /></svg>存有分片, 越粗越多</span>
-            <span className="inline-flex items-center gap-1.5"><svg width="22" height="6"><line x1="0" y1="3" x2="22" y2="3" strokeWidth="1.2" className="stroke-muted-foreground/40" /></svg>可写, 还没分到</span>
-            <span className="inline-flex items-center gap-1.5"><svg width="22" height="6"><line x1="0" y1="3" x2="22" y2="3" strokeWidth="1.5" strokeDasharray="5 4" className="stroke-brand" /></svg>只读取 (Bot 失效或频道只读)</span>
-            <span className="inline-flex items-center gap-1.5"><svg width="22" height="6"><line x1="0" y1="3" x2="22" y2="3" strokeWidth="2" className="stroke-destructive" /></svg>检查权限时发现问题</span>
+            <span className="inline-flex items-center gap-1.5"><svg width="22" height="6"><line x1="0" y1="3" x2="22" y2="3" strokeWidth="3" className="stroke-brand" /></svg>Stores chunks; thicker means more</span>
+            <span className="inline-flex items-center gap-1.5"><svg width="22" height="6"><line x1="0" y1="3" x2="22" y2="3" strokeWidth="1.2" className="stroke-muted-foreground/40" /></svg>Writable, no chunks yet</span>
+            <span className="inline-flex items-center gap-1.5"><svg width="22" height="6"><line x1="0" y1="3" x2="22" y2="3" strokeWidth="1.5" strokeDasharray="5 4" className="stroke-brand" /></svg>Read-only (Bot inactive or channel read-only)</span>
+            <span className="inline-flex items-center gap-1.5"><svg width="22" height="6"><line x1="0" y1="3" x2="22" y2="3" strokeWidth="2" className="stroke-destructive" /></svg>Issue found during permission check</span>
           </div>
         </div>
       )}

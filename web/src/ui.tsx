@@ -72,8 +72,8 @@ export function ConfirmDialogHost() {
       onOpenChange={(o) => { if (!o) close(false); }}
       title={cur?.title ?? ''}
       description={cur?.message}
-      confirmLabel={cur?.confirmLabel ?? '确定'}
-      cancelLabel="取消"
+      confirmLabel={cur?.confirmLabel ?? 'Confirm'}
+      cancelLabel="Cancel"
       tone={cur?.danger ? 'destructive' : 'default'}
       confirmText={cur?.confirmText}
       onConfirm={() => close(true)}

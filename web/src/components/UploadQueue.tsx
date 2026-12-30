@@ -16,7 +16,7 @@ async function prepare(it: Item): Promise<Item> {
   let file = it.file;
   let note: string | undefined;
   if (prefs.on && it.file.type.startsWith('image/')) {
-    patch(it.id, { p: { phase: 'hash', ratio: 0, note: '压缩中' } });
+    patch(it.id, { p: { phase: 'hash', ratio: 0, note: 'Compressing' } });
     const out = await compressImage(it.file, prefs).catch(() => null);
     if (out) { file = out; note = `${fmtSize(it.file.size)} → ${fmtSize(out.size)}`; }
   }
@@ -77,7 +77,7 @@ function pump() {
       if (node) { patch(cur.id, { node }); handlers.onUploaded?.(node, cur.dir); }
     }, (e) => {
       const conflict = e instanceof ApiError && e.status === 409;
-      patch(cur.id, { p: { phase: 'error', ratio: 0 }, conflict, error: conflict ? '已有同名文件' : (e as Error).message });
+      patch(cur.id, { p: { phase: 'error', ratio: 0 }, conflict, error: conflict ? 'A file with the same name already exists' : (e as Error).message });
     }).finally(() => {
       active--;
       if (!active && !waiting.length) handlers.onIdle?.();
@@ -119,7 +119,7 @@ export const uploads = {
 const subscribe = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f); }; };
 const snapshot = () => items;
 
-const PHASE: Record<P['phase'], string> = { queued: '等待中', hash: '计算哈希', upload: '上传中', done: '完成', error: '失败' };
+const PHASE: Record<P['phase'], string> = { queued: 'Queued', hash: 'Hashing', upload: 'Uploading', done: 'Done', error: 'Failed' };
 
 export function UploadQueue() {
   const list = useSyncExternalStore(subscribe, snapshot);
@@ -131,11 +131,11 @@ export function UploadQueue() {
   return (
     <div className="fixed inset-x-2 bottom-2 z-40 sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-96 rounded-xl border bg-popover p-3 text-popover-foreground shadow-float">
       <div className="mb-2 flex items-center justify-between text-sm font-medium">
-        <span>上传 ({list.filter((x) => x.p.phase === 'done').length}/{list.length})</span>
+        <span>Uploads ({list.filter((x) => x.p.phase === 'done').length}/{list.length})</span>
         <div className="flex gap-1">
-          {done.length > 0 && <Button size="xs" variant="ghost" onClick={() => setLinking(done)}>复制链接</Button>}
-          <Button size="xs" variant="ghost" onClick={uploads.clearDone}>清除已完成</Button>
-          <Button size="xs" variant="ghost" onClick={() => setOpen(!open)}>{open ? '收起' : '展开'}</Button>
+          {done.length > 0 && <Button size="xs" variant="ghost" onClick={() => setLinking(done)}>Copy links</Button>}
+          <Button size="xs" variant="ghost" onClick={uploads.clearDone}>Clear completed</Button>
+          <Button size="xs" variant="ghost" onClick={() => setOpen(!open)}>{open ? 'Collapse' : 'Expand'}</Button>
         </div>
       </div>
       {open && (
@@ -159,11 +159,11 @@ export function UploadQueue() {
                   <div className="flex shrink-0 gap-1">
                     {it.conflict ? (
                       <>
-                        <Button size="xs" variant="outline" onClick={() => uploads.retry(it, { overwrite: true })}>覆盖</Button>
-                        <Button size="xs" variant="outline" onClick={() => uploads.retry(it, { name: copyName(it.file.name) })}>保留两者</Button>
+                        <Button size="xs" variant="outline" onClick={() => uploads.retry(it, { overwrite: true })}>Overwrite</Button>
+                        <Button size="xs" variant="outline" onClick={() => uploads.retry(it, { name: copyName(it.file.name) })}>Keep both</Button>
                       </>
                     ) : (
-                      <Button size="xs" variant="outline" onClick={() => uploads.retry(it)}>重试</Button>
+                      <Button size="xs" variant="outline" onClick={() => uploads.retry(it)}>Retry</Button>
                     )}
                   </div>
                 </div>

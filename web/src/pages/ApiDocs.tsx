@@ -16,14 +16,14 @@ const METHOD_TONE: Record<Method, string> = {
 const SCOPE_DOT = { read: 'info', write: 'success', admin: 'warning', stats: 'muted', public: 'success' } as const;
 
 function copy(text: string) {
-  void copyText(text).then((ok) => (ok ? toast.success('已复制') : toast.error('浏览器不允许写剪贴板')));
+  void copyText(text).then((ok) => (ok ? toast.success('Copied') : toast.error('Browser does not allow writing to clipboard')));
 }
 
 function Code({ children }: { children: string }) {
   return (
     <div className="group relative">
       <pre className="overflow-x-auto rounded-lg border bg-muted/40 px-3 py-2.5 font-mono text-[12px] leading-relaxed whitespace-pre-wrap break-all">{children}</pre>
-      <Button size="icon-sm" variant="ghost" aria-label="复制" onClick={() => copy(children)}
+      <Button size="icon-sm" variant="ghost" aria-label="Copy" onClick={() => copy(children)}
         className="absolute top-1.5 right-1.5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100">
         <Icon name="copy" />
       </Button>
@@ -45,9 +45,9 @@ function Row({ e, base }: { e: Endpoint; base: string }) {
       {open && (
         <div className="flex flex-col gap-2 px-4 pb-4">
           <p className="text-[13px] text-muted-foreground md:hidden">{e.desc}</p>
-          {e.body && (<><div className="font-mono text-[11px] text-muted-foreground">请求体</div><Code>{e.body}</Code></>)}
-          {e.resp && (<><div className="font-mono text-[11px] text-muted-foreground">返回</div><Code>{e.resp}</Code></>)}
-          <div className="font-mono text-[11px] text-muted-foreground">示例</div>
+          {e.body && (<><div className="font-mono text-[11px] text-muted-foreground">Request body</div><Code>{e.body}</Code></>)}
+          {e.resp && (<><div className="font-mono text-[11px] text-muted-foreground">Response</div><Code>{e.resp}</Code></>)}
+          <div className="font-mono text-[11px] text-muted-foreground">Example</div>
           <Code>{curlOf(e, base)}</Code>
         </div>
       )}
@@ -59,9 +59,9 @@ export function ApiDocs() {
   const base = location.origin + import.meta.env.BASE_URL.replace(/\/$/, '');
   return (
     <Page
-      eyebrow={<span>管理 / <span className="text-foreground">api</span></span>}
+      eyebrow={<span>Admin / <span className="text-foreground">api</span></span>}
       icon="docs"
-      title="接口文档"
+      title="API Docs"
       meta={<><Meta icon="code">REST</Meta><Meta icon="server">WebDAV</Meta><Meta icon="bolt">Agent</Meta></>}
       right={
         <>
@@ -73,9 +73,9 @@ export function ApiDocs() {
       <div className="flex flex-col gap-5">
         <section className="grid gap-3 md:grid-cols-3">
           {[
-            { icon: 'key' as const, t: '认证', d: 'Authorization: Bearer <token>。WebDAV 用 Basic, 密码填令牌。不支持 ?token=, 免令牌访问请用签名直链或分享链接。' },
-            { icon: 'warn' as const, t: '错误', d: '统一返回 {"error":"..."}。429 和 503 带 Retry-After, 按它等待后重试。' },
-            { icon: 'server' as const, t: 'WebDAV', d: `${base}/dav/ , rclone, RaiDrive, Infuse, OpenList 都能挂载。单文件 ≤ 100 MB。` },
+            { icon: 'key' as const, t: 'Authentication', d: 'Authorization: Bearer <token>. WebDAV uses Basic auth with the token as the password. ?token= is not supported; for token-free access use a signed direct link or a share link.' },
+            { icon: 'warn' as const, t: 'Errors', d: 'All errors return {"error":"..."}. 429 and 503 include Retry-After; wait as instructed and retry.' },
+            { icon: 'server' as const, t: 'WebDAV', d: `${base}/dav/ works with rclone, RaiDrive, Infuse, and OpenList. Single file ≤ 100 MB.` },
           ].map((c) => (
             <Card key={c.t} className="gap-1.5 p-4">
               <div className="flex items-center gap-2 text-sm font-medium"><Icon name={c.icon} className="text-brand" />{c.t}</div>
@@ -84,11 +84,11 @@ export function ApiDocs() {
           ))}
         </section>
         <Card className="gap-2 p-4">
-          <div className="flex items-center gap-2 text-sm font-medium"><Icon name="bolt" className="text-brand" />让 Agent 接入</div>
+          <div className="flex items-center gap-2 text-sm font-medium"><Icon name="bolt" className="text-brand" />Connect an Agent</div>
           <p className="text-[13px] leading-relaxed text-muted-foreground">
-            把下面这句话发给 Agent (Claude Code, Codex, Cursor 等), 它会读取 Skill 并按规范调用接口。令牌请在后台签发受限令牌, 不要给管理员令牌。
+            Send the message below to your Agent (Claude Code, Codex, Cursor, etc.). It will read the Skill and follow the API docs. Create a restricted token in Admin; do not give it an admin token.
           </p>
-          <Code>{`读取 ${base}/skill.md , 按其中的说明使用 HX-CF-Drive。BASE=${base} , TOKEN=<你的受限令牌>`}</Code>
+          <Code>{`Read ${base}/skill.md and use HX-CF-Drive as described there. BASE=${base} , TOKEN=<your restricted token>`}</Code>
         </Card>
         {GROUPS.map((g) => (
           <Card key={g.id} className="gap-0 overflow-hidden p-0">

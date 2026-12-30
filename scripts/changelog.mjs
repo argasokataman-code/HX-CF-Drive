@@ -24,8 +24,8 @@ const KIND = { feat: 'feat', perf: 'improve', fix: 'fix' };
 
 /** scope → 界面上的模块标签; 没列的 scope 不显示标签 */
 const AREA = {
-  web: '网页', admin: '后台', upload: '上传', serve: '下载', fetch: '远程上传', share: '分享', api: '接口', auth: '令牌', scope: '令牌',
-  security: '安全', tg: 'Telegram', mcp: 'MCP', dav: 'WebDAV', tree: '目录', sweep: '维护', warmup: '性能',
+  web: 'Web', admin: 'Admin', upload: 'Upload', serve: 'Download', fetch: 'Remote upload', share: 'Shares', api: 'API', auth: 'Token', scope: 'Token',
+  security: 'Security', tg: 'Telegram', mcp: 'MCP', dav: 'WebDAV', tree: 'Folders', sweep: 'Maintenance', warmup: 'Performance',
 };
 
 /** git log 原始输出 → 提交列表 (最旧在前) */
@@ -58,7 +58,7 @@ export function parseSubject(subject, body = '') {
 
 function parseVersion(v, where) {
   const m = SEMVER.exec(v ?? '');
-  if (!m) throw new Error(`${where}: 版本号必须是 x.y.z, 收到 ${JSON.stringify(v)}`);
+  if (!m) throw new Error(`${where}: version must be x.y.z, got ${JSON.stringify(v)}`);
   return m.slice(1).map(Number);
 }
 
@@ -81,7 +81,7 @@ function lookup(table, commits, what) {
   for (const [key, val] of Object.entries(table ?? {})) {
     if (key.startsWith('$')) continue;
     const hit = commits.filter((c) => c.sha.startsWith(key));
-    if (key.length < 7 || hit.length !== 1) throw new Error(`changelog/notes.json ${what}.${key}: 匹配到 ${hit.length} 个提交 (键至少 7 位且要唯一)`);
+    if (key.length < 7 || hit.length !== 1) throw new Error(`changelog/notes.json ${what}.${key}: matched ${hit.length} commits (keys must be at least 7 chars and unique)`);
     out.set(hit[0].sha, val);
   }
   return out;
@@ -114,7 +114,7 @@ export function buildChangelog(commits, notes = {}, meta = {}) {
     const fixed = releaseAs(c.body) ?? anchors.get(c.sha);
     const next = fixed ? parseVersion(fixed, c.sha.slice(0, 7)) : i > lastAnchor ? bump(version, p) : null;
     if (!next) return;
-    if (releases.length && cmp(next, version) <= 0) throw new Error(`${c.sha.slice(0, 7)}: 版本 ${next.join('.')} 不大于上一个 ${version.join('.')}`);
+    if (releases.length && cmp(next, version) <= 0) throw new Error(`${c.sha.slice(0, 7)}: version ${next.join('.')} is not greater than previous ${version.join('.')}`);
     version = next;
     releases.push({ version: version.join('.'), date: c.date, commit: c.sha, items: pending });
     pending = [];
@@ -130,11 +130,11 @@ export function buildChangelog(commits, notes = {}, meta = {}) {
   return { current, releases: releases.reverse() };
 }
 
-const LABEL = { feat: '新功能', improve: '改进', fix: '修复' };
+const LABEL = { feat: 'New features', improve: 'Improvements', fix: 'Fixes' };
 
 export function toMarkdown({ current, releases }) {
   const ref = (n) => (current.repo ? `[#${n}](${current.repo}/issues/${n})` : `#${n}`);
-  const lines = ['# 更新记录', '', '由 `node scripts/changelog.mjs --md` 从提交历史生成。', ''];
+  const lines = ['# Changelog', '', 'Generated from commit history by `node scripts/changelog.mjs --md`.', ''];
   for (const r of releases) {
     lines.push(`## v${r.version} · ${r.date.slice(0, 10)}`, '');
     for (const k of ['feat', 'improve', 'fix']) {
@@ -172,10 +172,10 @@ export function generate(cwd = fileURLToPath(new URL('..', import.meta.url))) {
     raw = git(cwd, 'log', '--first-parent', '--reverse', '--format=%H%x1f%cI%x1f%s%x1f%b%x1e', 'HEAD');
   } catch (e) {
     if (process.env.CI) throw e;
-    console.warn('changelog: 不是 git 仓库, 版本记为 0.0.0');
+    console.warn('changelog: not a git repository, version set to 0.0.0');
   }
   if (shallow) {
-    const msg = '浅克隆拿不到完整历史, 版本号会算错: actions/checkout 要设 fetch-depth: 0';
+    const msg = 'Shallow clone lacks full history and will compute the wrong version: set fetch-depth: 0 in actions/checkout';
     if (process.env.CI) throw new Error(msg);
     console.warn(`changelog: ${msg}`);
   }
@@ -195,5 +195,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const log = generate();
   if (args.includes('--md')) process.stdout.write(toMarkdown(log));
   else if (args.includes('--out')) writeOut(args[args.indexOf('--out') + 1], log);
-  else console.log(`v${log.current.version} ${log.current.commit.slice(0, 7)} (${log.releases.length} 个版本)`);
+  else console.log(`v${log.current.version} ${log.current.commit.slice(0, 7)} (${log.releases.length} releases)`);
 }

@@ -14,12 +14,50 @@ const out = (f: string) => new URL(`${OUT}/${f}`, import.meta.url);
 // 版本号与更新记录从提交历史生成 (#45): 版本信息编进网页 (__BUILD__), 两个 JSON 随静态资源发布, Worker 的 /api/v1/version 读同一份
 const LOG = generate();
 
+// HX-UI ships Chinese-only default labels; translate them during transform so no visible Chinese remains.
+const HX_UI_EN: [string, string][] = [
+  ['useTheme 需要包在 <ThemeProvider> 里', 'useTheme must be used inside <ThemeProvider>'],
+  ['输入 ', 'Type '],
+  [' 以确认', ' to confirm'],
+  ['操作失败，请重试。', 'Operation failed. Please try again.'],
+  ['选择本页全部', 'Select all on this page'],
+  ['选择这一行', 'Select this row'],
+  ['批量操作', 'Bulk actions'],
+  ['取消选择', 'Clear selection'],
+  ['已选 ', 'Selected '],
+  ['没有数据', 'No data'],
+  ['搜索…', 'Search…'],
+  ['上一页', 'Previous page'],
+  ['下一页', 'Next page'],
+  ['更多页', 'More pages'],
+  ['分页', 'Pagination'],
+  ['第 ', 'Page '],
+  [' 条，共 ', ' of '],
+  [' 条', ''],
+  [' 项', ''],
+  ['确认', 'Confirm'],
+  ['取消', 'Cancel'],
+  ['关闭', 'Close'],
+  ['zh-CN', 'en-US'],
+];
+const translateHxUi = {
+  name: 'translate-hx-ui',
+  enforce: 'pre' as const,
+  transform(code: string, id: string) {
+    if (!id.includes('/@hx/ui/dist/')) return null;
+    let out = code.replace(/第 \$\{it\} 页/g, 'Page ${it}');
+    for (const [zh, en] of HX_UI_EN) out = out.replaceAll(zh, en);
+    return out === code ? null : { code: out, map: null };
+  },
+};
+
 export default defineConfig({
   base: DEMO ? (process.env.DEMO_BASE ?? '/HX-CF-Drive/') : '/',
   define: { __DEMO__: JSON.stringify(DEMO), __BUILD__: JSON.stringify(LOG.current) },
   plugins: [
     // 演示构建才让 Tailwind 扫描 src/demo, 正常构建的样式保持不变
     { name: 'demo-css', enforce: 'pre', transform: (code, id) => (DEMO && id.endsWith('/src/styles.css') ? code.replace('@source not "./demo";', '') : undefined) },
+    translateHxUi,
     react(),
     tailwindcss(),
     // 把仓库里的 Agent Skill 发布为 /skill.md, 部署后 Agent 可以直接读; 更新记录发布为 /version.json 与 /changelog.json

@@ -95,7 +95,7 @@ function getWorker(): Worker | null {
       if (e.data.progress !== undefined) p.onProgress?.(e.data.progress);
       else {
         pending.delete(e.data.id);
-        if (e.data.hex) p.res(e.data.hex); else p.rej(new Error(e.data.error ?? 'sha256 失败'));
+        if (e.data.hex) p.res(e.data.hex); else p.rej(new Error(e.data.error ?? 'sha256 failed'));
       }
     };
     worker.onerror = (e) => {

@@ -37,15 +37,15 @@ export function Admin({ onStats }: { onStats: (s: Stats) => void }) {
   const importPicker = useRef<HTMLInputElement>(null);
   const doExport = async () => {
     setBackupBusy(true);
-    const id = toast.loading('正在导出…');
+    const id = toast.loading('Exporting…');
     try {
-      const b = await admin.exportAll((m) => toast.loading(`正在导出… ${m}`, { id }));
+      const b = await admin.exportAll((m) => toast.loading(`Exporting… ${m}`, { id }));
       const url = URL.createObjectURL(new Blob([JSON.stringify(b)], { type: 'application/json' }));
       const a = Object.assign(document.createElement('a'), { href: url, download: `hx-cf-drive-backup-${new Date().toISOString().slice(0, 10)}.json` });
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 5000);
       const n = Object.values(b.tables).reduce((s, r) => s + r.length, 0);
-      toast.success(`已导出 ${n} 行`, { id });
+      toast.success(`Exported ${n} rows`, { id });
     } catch (e) {
       toast.error((e as Error).message, { id });
     } finally {
@@ -53,12 +53,12 @@ export function Admin({ onStats }: { onStats: (s: Stats) => void }) {
     }
   };
   const doImport = async (f: File) => {
-    if (!(await confirmDialog({ title: `从 ${f.name} 导入?`, message: '同 id 的记录会被备份里的覆盖, 不会删除现有的其他记录。', confirmLabel: '导入', danger: true }))) return;
+    if (!(await confirmDialog({ title: `Import from ${f.name}?`, message: 'Records with the same id will be overwritten by the backup. Other existing records are not deleted.', confirmLabel: 'Import', danger: true }))) return;
     setBackupBusy(true);
-    const id = toast.loading('正在导入…');
+    const id = toast.loading('Importing…');
     try {
-      const n = await admin.importAll(JSON.parse(await f.text()), (m) => toast.loading(`正在导入… ${m}`, { id }));
-      toast.success(`已导入 ${n} 行; 各节点缓存最多 60 秒后刷新`, { id });
+      const n = await admin.importAll(JSON.parse(await f.text()), (m) => toast.loading(`Importing… ${m}`, { id }));
+      toast.success(`Imported ${n} rows; node caches refresh within 60 seconds`, { id });
       await load(true);
     } catch (e) {
       toast.error((e as Error).message, { id });
@@ -120,80 +120,94 @@ export function Admin({ onStats }: { onStats: (s: Stats) => void }) {
     name: t.name, root: t.root_path, scopes: t.scopes.split(',').map((x) => x.trim()).join(', '),
     reveal: t.reveal === 'ok' ? () => (plain[t.id] ? Promise.resolve(plain[t.id]) : reveal(t)) : undefined,
   });
-  const seenHint = (t: TokenRow) => (t.reveal_count ? `已查看 ${t.reveal_count} 次, 最近 ${fmtTime(t.revealed_at ?? 0)}` : '还没有被查看过');
+  const seenHint = (t: TokenRow) => (t.reveal_count ? `Viewed ${t.reveal_count} times, last at ${fmtTime(t.revealed_at ?? 0)}` : 'Never viewed');
 
   const count = (k: string) => stats?.nodes.find((x) => x.kind === k)?.n ?? 0;
 
   const channelCols: Column<Channel>[] = [
-    { key: 'id', header: '频道 ID', render: (c) => <code className="font-mono text-xs">{c.id}</code> },
-    { key: 'title', header: '名称', hideOnMobile: true, render: (c) => c.title },
-    { key: 'status', header: '状态', render: (c) => <Status s={c.status} /> },
+    { key: 'id', header: 'Channel ID', render: (c) => <code className="font-mono text-xs">{c.id}</code> },
+    { key: 'title', header: 'Name', hideOnMobile: true, render: (c) => c.title },
+    { key: 'status', header: 'Status', render: (c) => <Status s={c.status} /> },
     { key: 'op', header: '', align: 'right', render: (c) => (
-      <Button size="xs" variant="ghost" onClick={() => void run(() => admin.setChannel(c.id, c.status === 'active' ? 'readonly' : 'active'), '已更新')}>
-        {c.status === 'active' ? '设为只读' : '恢复写入'}
+      <Button size="xs" variant="ghost" onClick={() => void run(() => admin.setChannel(c.id, c.status === 'active' ? 'readonly' : 'active'), 'Updated')}>
+        {c.status === 'active' ? 'Set to read-only' : 'Resume writes'}
       </Button>
     ) },
   ];
   const botCols: Column<Bot>[] = [
     { key: 'name', header: 'Bot', render: (b) => <span className="font-mono text-xs">{b.username ? `@${b.username}` : b.id}</span> },
-    { key: 'status', header: '状态', render: (b) => <Status s={b.status} /> },
-    { key: 'err', header: '最近错误', hideOnMobile: true, render: (b) => <span className="text-xs text-muted-foreground">{b.last_error ?? ''}</span> },
+    { key: 'status', header: 'Status', render: (b) => <Status s={b.status} /> },
+    { key: 'err', header: 'Last error', hideOnMobile: true, render: (b) => <span className="text-xs text-muted-foreground">{b.last_error ?? ''}</span> },
     { key: 'op', header: '', align: 'right', render: (b) => (
-      <IconButton name="close" label="停用" danger onClick={() => void run(() => admin.removeBot(b.id), '已停用')} />
+      <span className="inline-flex">
+        <IconButton name="refresh" label="Reconnect" onClick={() => setPrompt({
+          title: `Reconnect ${b.username ? `@${b.username}` : b.id}`,
+          note: 'In Telegram, open @BotFather and send /token for this Bot (use /newbot first if it was deleted), then paste the new token here. The same Bot id is required; existing channel files remain accessible.',
+          fields: [{ key: 'token', label: 'New Bot Token', type: 'password', placeholder: '123456789:ABC...' }],
+          okText: 'Reconnect',
+          onOk: async (v) => {
+            const r = await admin.reconnectBot(b.id, v.token.trim());
+            report(r.channels);
+            toast.success(`Reconnected @${r.username}`);
+            await load(true);
+          },
+        })} />
+        <IconButton name="close" label="Disable" danger onClick={() => void run(() => admin.removeBot(b.id), 'Disabled')} />
+      </span>
     ) },
   ];
   const tokenCols: Column<TokenRow>[] = [
-    { key: 'name', header: '名称', render: (t) => t.name },
-    { key: 'value', header: '令牌', render: (t) => t.reveal === 'ok' ? (
+    { key: 'name', header: 'Name', render: (t) => t.name },
+    { key: 'value', header: 'Token', render: (t) => t.reveal === 'ok' ? (
       <span className="flex items-center gap-0.5" title={seenHint(t)}>
         <code className="max-w-40 truncate font-mono text-xs sm:max-w-64">{plain[t.id] ?? MASK}</code>
-        <IconButton name={plain[t.id] ? 'eyeOff' : 'eye'} label={plain[t.id] ? '隐藏' : '显示'} onClick={() => void toggle(t)} />
-        <IconButton name="copy" label="复制" onClick={() => void copyWithToast(plain[t.id] ?? reveal(t), `已复制令牌 ${t.name}`)} />
+        <IconButton name={plain[t.id] ? 'eyeOff' : 'eye'} label={plain[t.id] ? 'Hide' : 'Show'} onClick={() => void toggle(t)} />
+        <IconButton name="copy" label="Copy" onClick={() => void copyWithToast(plain[t.id] ?? reveal(t), `Copied token ${t.name}`)} />
       </span>
     ) : (
-      <span className="text-xs text-muted-foreground">{t.reveal === 'legacy' ? '旧令牌，无法再次查看' : '未开启再次查看'}</span>
+      <span className="text-xs text-muted-foreground">{t.reveal === 'legacy' ? 'Legacy token, cannot be viewed again' : 'Reveal is not enabled'}</span>
     ) },
-    { key: 'root', header: '根目录', hideOnMobile: true, render: (t) => <code className="font-mono text-xs">{t.root_path}</code> },
-    { key: 'scopes', header: '权限', hideOnMobile: true, render: (t) => (
+    { key: 'root', header: 'Root folder', hideOnMobile: true, render: (t) => <code className="font-mono text-xs">{t.root_path}</code> },
+    { key: 'scopes', header: 'Scopes', hideOnMobile: true, render: (t) => (
       <span className="flex flex-wrap gap-1">{t.scopes.split(',').map((s) => <Badge key={s} variant="secondary" className="font-mono">{s.trim()}</Badge>)}</span>
     ) },
-    { key: 'exp', header: '过期', hideOnMobile: true, render: (t) => <span className="whitespace-nowrap tabular-nums text-muted-foreground">{t.expires_at ? fmtTime(t.expires_at) : '永久'}</span> },
+    { key: 'exp', header: 'Expires', hideOnMobile: true, render: (t) => <span className="whitespace-nowrap tabular-nums text-muted-foreground">{t.expires_at ? fmtTime(t.expires_at) : 'Never'}</span> },
     { key: 'op', header: '', align: 'right', render: (t) => (
       <span className="inline-flex">
-        <IconButton name="terminal" label="怎么用" onClick={() => openUsage(t)} />
-        <IconButton name="trash" label="删除" danger onClick={() => void run(() => admin.removeToken(t.id), '已删除')} />
+        <IconButton name="terminal" label="How to use" onClick={() => openUsage(t)} />
+        <IconButton name="trash" label="Delete" danger onClick={() => void run(() => admin.removeToken(t.id), 'Deleted')} />
       </span>
     ) },
   ];
 
   return (
     <Page
-      eyebrow={<span>管理 / <span className="text-foreground">admin</span></span>}
+      eyebrow={<span>Admin / <span className="text-foreground">admin</span></span>}
       icon="admin"
-      title="后台"
-      meta={<><Meta icon="plane">频道与 Bot</Meta><Meta icon="key">API 令牌</Meta></>}
-      right={<Button size="sm" variant="outline" loading={busy} onClick={() => { setBusy(true); void run(admin.maintenance, '维护完成').finally(() => setBusy(false)); }}><Icon name="refresh" /><span className="hidden sm:inline">立即维护</span></Button>}
+      title="Admin"
+      meta={<><Meta icon="plane">Channels &amp; Bots</Meta><Meta icon="key">API Tokens</Meta></>}
+      right={<Button size="sm" variant="outline" loading={busy} onClick={() => { setBusy(true); void run(admin.maintenance, 'Maintenance complete').finally(() => setBusy(false)); }}><Icon name="refresh" /><span className="hidden sm:inline">Run maintenance now</span></Button>}
     >
       <div className="grid grid-cols-2 gap-2 md:gap-3 lg:grid-cols-4">
-        <Stat icon="fileText" label="文件" value={count('file')} />
-        <Stat icon="folder" label="目录" value={count('dir')} />
-        <Stat icon="database" label="去重后占用" value={fmtSize(stats?.blobs.bytes ?? 0)} hint={`${stats?.blobs.n ?? 0} 个数据块${stats?.snapshotAt ? ` · 统计于 ${fmtTime(stats.snapshotAt)}` : ''}`} />
-        <Stat icon="plane" label="可用 Bot" value={stats?.bots.filter((b) => b.status === 'active').length ?? 0} />
+        <Stat icon="fileText" label="Files" value={count('file')} />
+        <Stat icon="folder" label="Folders" value={count('dir')} />
+        <Stat icon="database" label="Storage after dedup" value={fmtSize(stats?.blobs.bytes ?? 0)} hint={`${stats?.blobs.n ?? 0} blobs${stats?.snapshotAt ? ` · as of ${fmtTime(stats.snapshotAt)}` : ''}`} />
+        <Stat icon="plane" label="Available Bots" value={stats?.bots.filter((b) => b.status === 'active').length ?? 0} />
       </div>
       {/* Bot 或频道变了就重新拉拓扑; 用量到了再挂, 免得 key 从空变成实际值时拉两次 */}
       {stats && <Topology key={[...(stats?.bots ?? []), ...(stats?.channels ?? [])].map((x) => `${x.id}:${x.status}`).join(',')} />}
       <DataTable
-        title="Telegram 频道"
-        description="文件分片存在这些频道里; 只读的频道不再写入新分片。"
+        title="Telegram Channels"
+        description="File chunks are stored in these channels. Read-only channels no longer accept new chunks."
         columns={channelCols}
         rows={stats?.channels ?? []}
         rowKey={(c) => c.id}
-        emptyText="还没有频道"
+        emptyText="No channels yet"
         actions={
           <Button size="sm" variant="outline" onClick={() => setPrompt({
-            title: '添加频道', fields: [{ key: 'id', label: '频道 ID', placeholder: '-100xxxxxxxxxx' }],
+            title: 'Add channel', fields: [{ key: 'id', label: 'Channel ID', placeholder: '-100xxxxxxxxxx' }],
             onOk: async (v) => { const r = await admin.addChannel(v.id.trim()); report(r.bots); await load(true); },
-          })}><Icon name="add" /><span className="hidden sm:inline">添加</span></Button>
+          })}><Icon name="add" /><span className="hidden sm:inline">Add</span></Button>
         }
       />
       <DataTable
@@ -201,28 +215,28 @@ export function Admin({ onStats }: { onStats: (s: Stats) => void }) {
         columns={botCols}
         rows={stats?.bots ?? []}
         rowKey={(b) => b.id}
-        emptyText="还没有 Bot"
+        emptyText="No Bots yet"
         actions={
           <Button size="sm" variant="outline" onClick={() => setPrompt({
-            title: '添加 Bot', fields: [{ key: 'token', label: 'Bot Token', type: 'password' }],
+            title: 'Add Bot', fields: [{ key: 'token', label: 'Bot Token', type: 'password' }],
             onOk: async (v) => { const r = await admin.addBot(v.token.trim()); report(r.channels); await load(true); },
-          })}><Icon name="add" /><span className="hidden sm:inline">添加</span></Button>
+          })}><Icon name="add" /><span className="hidden sm:inline">Add</span></Button>
         }
       />
       <DataTable
-        title="API 令牌"
-        description={`限定了根目录的令牌只能看到自己的目录; 删除或移出这些目录时文件页会提醒。${revealEnabled ? '令牌可再次查看和复制, 每次查看都会记录。' : '部署没有配置 TOKEN_ENC_KEY, 新令牌只显示一次 (配置方法见 docs/DEPLOY.md)。'}`}
+        title="API Tokens"
+        description={`Tokens limited to a root folder can only see that folder; the Files page warns when files are deleted or moved out of it. ${revealEnabled ? 'Tokens can be viewed and copied again; every view is recorded.' : 'This deployment does not have TOKEN_ENC_KEY configured, so new tokens are shown only once (see docs/DEPLOY.md for setup).'}`}
         columns={tokenCols}
         rows={tokens}
         rowKey={(t) => t.id}
-        emptyText="还没有令牌"
+        emptyText="No tokens yet"
         actions={
           <Button size="sm" variant="outline" onClick={() => setPrompt({
-            title: '新建令牌',
+            title: 'New token',
             fields: [
-              { key: 'name', label: '名称', placeholder: 'picgo' },
-              { key: 'scopes', label: '权限', description: '逗号分隔: read, write, admin, stats', value: 'read,write' },
-              { key: 'root', label: '限定根目录', value: '/' },
+              { key: 'name', label: 'Name', placeholder: 'picgo' },
+              { key: 'scopes', label: 'Scopes', description: 'Comma-separated: read, write, admin, stats', value: 'read,write' },
+              { key: 'root', label: 'Root folder limit', value: '/' },
             ],
             onOk: async (v) => {
               const name = v.name.trim();
@@ -232,19 +246,19 @@ export function Admin({ onStats }: { onStats: (s: Stats) => void }) {
               setTokenDlg({ name, root: r.root, scopes: r.scopes.join(', '), created: r.token, reveal: r.revealable ? () => Promise.resolve(r.token) : undefined });
               await load(true);
             },
-          })}><Icon name="add" /><span className="hidden sm:inline">新建</span></Button>
+          })}><Icon name="add" /><span className="hidden sm:inline">New</span></Button>
         }
       />
       <Card className="gap-3 p-4">
         <div className="grid gap-1">
-          <span className="text-sm font-semibold">元数据备份</span>
+          <span className="text-sm font-semibold">Metadata backup</span>
           <span className="text-xs text-muted-foreground">
-            D1 里的目录树、分片清单、分享、令牌和 Bot 是唯一不可再生的数据 (Telegram 里只有分片)。导出为 JSON 存好; 导入会覆盖同 id 的记录, 适合恢复到新部署。备份含 Bot Token, 请妥善保管。
+            The directory tree, chunk manifests, shares, tokens, and Bots in D1 are the only data that cannot be regenerated (Telegram only stores chunks). Export it as JSON and keep it safe; import overwrites records with the same id and is suitable for restoring to a new deployment. Backups contain Bot Tokens, so store them securely.
           </span>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" loading={backupBusy} onClick={() => void doExport()}><Icon name="download" />导出 JSON</Button>
-          <Button size="sm" variant="outline" disabled={backupBusy} onClick={() => importPicker.current?.click()}><Icon name="upload" />从备份导入…</Button>
+          <Button size="sm" variant="outline" loading={backupBusy} onClick={() => void doExport()}><Icon name="download" />Export JSON</Button>
+          <Button size="sm" variant="outline" disabled={backupBusy} onClick={() => importPicker.current?.click()}><Icon name="upload" />Import from backup…</Button>
           <input ref={importPicker} type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void doImport(f); }} />
         </div>
       </Card>

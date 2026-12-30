@@ -23,6 +23,23 @@ export const auth = {
   get: () => localStorage.getItem(KEY) ?? '',
   set: (t: string) => localStorage.setItem(KEY, t),
   clear: () => { localStorage.removeItem(KEY); linkCache.clear(); },
+  /** Clear locally, then best-effort revoke Telegram login sessions server-side. */
+  logout: () => {
+    const t = localStorage.getItem(KEY);
+    localStorage.removeItem(KEY);
+    linkCache.clear();
+    if (!t) return;
+    void fetch('/api/v1/auth/logout', { method: 'POST', headers: { Authorization: `Bearer ${t}` }, keepalive: true }).catch(() => {});
+  },
+};
+
+export interface TelegramLoginChallenge { pollId: string; url: string; botUsername: string; expiresAt: number }
+export type TelegramLoginPoll =
+  | { status: 'pending' | 'expired' | 'consumed' }
+  | { status: 'approved'; token: string; user: { id: string; username: string | null } };
+export const telegramLogin = {
+  start: () => api<TelegramLoginChallenge>('POST', '/auth/telegram/start'),
+  poll: (pollId: string) => api<TelegramLoginPoll>('POST', '/auth/telegram/poll', { pollId }),
 };
 
 /** 预览 / 下载用的 1 小时签名链接, 按 (节点, 内容版本) 缓存到过期前 5 分钟: 重复打开同一文件不再签 (#23) */
@@ -80,7 +97,7 @@ export const fs = {
     type Start = { done: true; node: Node; url: string } | { done: false; ticket: string; chunkCount: number; receipts: string[]; next: number };
     const r = await api<Start>('POST', '/fs/fetch', { url, path, name: o.name || undefined, expiresIn: o.expiresIn || undefined });
     if (r.done) return { node: r.node, url: r.url };
-    if (r.chunkCount > 256) throw new Error('文件超过 256 片 (约 4.7 GB), 请用 API 分批 fold 后提交');
+    if (r.chunkCount > 256) throw new Error('File exceeds 256 chunks (about 4.7 GB); use the API to fold in batches before committing');
     const receipts = [...r.receipts];
     let next: number | null = r.next;
     while (next !== null) {
@@ -159,7 +176,8 @@ export const admin = {
     p.catch(() => { if (statsReq === cur) statsReq = null; });
     return p;
   },
-  addBot: (token: string) => api<{ username: string; channels: Record<string, string> }>('POST', '/admin/bots', { token }),
+  addBot: (token: string) => api<{ id: string; username: string; channels: Record<string, string> }>('POST', '/admin/bots', { token }),
+  reconnectBot: (id: string, token: string) => api<{ id: string; username: string; channels: Record<string, string> }>('POST', `/admin/bots/${encodeURIComponent(id)}/reconnect`, { token }),
   removeBot: (id: string) => api('DELETE', `/admin/bots/${id}`),
   addChannel: (id: string) => api<{ title: string; bots: Record<string, string> }>('POST', '/admin/channels', { id }),
   setChannel: (id: string, status: string) => api('PATCH', `/admin/channels/${id}`, { status }),
@@ -188,7 +206,7 @@ export const admin = {
         const r: { rows: unknown[]; next: unknown[] | null } = await api('GET', `/admin/export?table=${t}${after ? `&after=${encodeURIComponent(JSON.stringify(after))}` : ''}`);
         rows.push(...r.rows);
         after = r.next;
-        onProgress?.(`${t}: ${rows.length} 行`);
+        onProgress?.(`${t}: ${rows.length} rows`);
       } while (after);
       tables[t] = rows;
     }
@@ -196,7 +214,7 @@ export const admin = {
   },
   /** 元数据导入 (#22): 每批 1000 行 */
   importAll: async (backup: { format?: string; tables?: Record<string, unknown[]> }, onProgress?: (msg: string) => void) => {
-    if (backup.format !== 'hx-cf-drive-backup' || !backup.tables) throw new Error('不是 HX-CF-Drive 的备份文件');
+    if (backup.format !== 'hx-cf-drive-backup' || !backup.tables) throw new Error('Not an HX-CF-Drive backup file');
     let total = 0;
     for (const [t, rows] of Object.entries(backup.tables)) {
       for (let i = 0; i < rows.length; i += 1000) {
@@ -219,7 +237,7 @@ export function fmtSize(n: number): string {
   return `${v.toFixed(v < 10 ? 1 : 0)} ${u[i]}`;
 }
 
-export const fmtTime = (t: number) => new Date(t).toLocaleString('zh-CN', { hour12: false });
+export const fmtTime = (t: number) => new Date(t).toLocaleString('en-US', { hour12: false });
 
 export function joinPath(dir: string, name: string): string {
   return (dir.endsWith('/') ? dir : dir + '/') + name;

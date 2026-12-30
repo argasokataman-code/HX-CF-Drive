@@ -47,18 +47,18 @@ export function LinkDialog({ nodes, onClose }: { nodes: Node[] | null; onClose: 
     <Dialog open={!!nodes} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{files.length > 1 ? `复制 ${files.length} 个文件的链接` : `复制链接 ${files[0]?.name ?? ''}`}</DialogTitle>
-          <DialogDescription>永久直链, 不需要令牌即可访问; 吊销签发它的令牌后失效。{skipped > 0 ? ` 已跳过 ${skipped} 个目录。` : ''}</DialogDescription>
+          <DialogTitle>{files.length > 1 ? `Copy links for ${files.length} files` : `Copy link for ${files[0]?.name ?? ''}`}</DialogTitle>
+          <DialogDescription>Permanent direct links, accessible without a token; they stop working if the token that issued them is revoked.{skipped > 0 ? ` Skipped ${skipped} folders.` : ''}</DialogDescription>
         </DialogHeader>
-        <ToggleGroup type="single" variant="outline" size="sm" value={fmt} aria-label="链接格式"
+        <ToggleGroup type="single" variant="outline" size="sm" value={fmt} aria-label="Link format"
           onValueChange={(v) => { if (v) { setFmt(v as LinkFormat); rememberFormat(v as LinkFormat); } }}>
           {FORMATS.map((f) => <ToggleGroupItem key={f.id} value={f.id}>{f.label}</ToggleGroupItem>)}
         </ToggleGroup>
-        <Textarea readOnly aria-label="链接" className="max-h-72 min-h-28 font-mono text-xs" value={err || (items ? text : '生成中…')} onFocus={(e) => e.currentTarget.select()} />
+        <Textarea readOnly aria-label="Links" className="max-h-72 min-h-28 font-mono text-xs" value={err || (items ? text : 'Generating…')} onFocus={(e) => e.currentTarget.select()} />
         <DialogFooter>
-          <Button type="button" variant="ghost" onClick={onClose}>关闭</Button>
-          <Button type="button" disabled={!items?.length} onClick={() => void copyText(text).then((ok) => { if (!ok) { toast.error('浏览器不允许写剪贴板, 请在上面的框里手动复制'); return; } toast.success(`已复制 ${items!.length} 条链接`); onClose(); })}>
-            <Icon name="copy" /> 复制{items && items.length > 1 ? '全部' : ''}
+          <Button type="button" variant="ghost" onClick={onClose}>Close</Button>
+          <Button type="button" disabled={!items?.length} onClick={() => void copyText(text).then((ok) => { if (!ok) { toast.error('The browser blocked clipboard access. Please copy manually from the box above.'); return; } toast.success(`Copied ${items!.length} links`); onClose(); })}>
+            <Icon name="copy" /> Copy{items && items.length > 1 ? ' all' : ''}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -104,7 +104,7 @@ export async function uploadFile(file: File, dir: string, onProgress: (p: Progre
     const init = await api<{ done: boolean; ticket: string; chunkSize: number; chunkCount: number; node?: Node }>('POST', '/uploads', {
       path: dir, name, size: file.size, mime: file.type || undefined, sha256, overwrite: !!opts.overwrite, expiresIn: opts.expiresIn,
     });
-    if (init.done) { onProgress({ phase: 'done', ratio: 1, note: file.size ? '秒传' : undefined }); return init.node ?? null; }
+    if (init.done) { onProgress({ phase: 'done', ratio: 1, note: file.size ? 'instant upload' : undefined }); return init.node ?? null; }
     state = { ticket: init.ticket, chunkSize: init.chunkSize, chunkCount: init.chunkCount, receipts: {} };
     localStorage.setItem(key, JSON.stringify(state));
   }
@@ -161,12 +161,12 @@ export async function uploadFile(file: File, dir: string, onProgress: (p: Progre
           });
           if (r.status >= 200 && r.status < 300 && r.receipt) { st.receipts[i] = r.receipt; break; }
           const permanent = r.status === 400 || r.status === 403 || (r.status >= 200 && r.status < 300);
-          if (permanent || tries >= 8) throw new Error(`分片 ${i} 失败: ${r.status} ${r.text}`);
+          if (permanent || tries >= 8) throw new Error(`Chunk ${i} failed: ${r.status} ${r.text}`);
           const ra = Number(r.retryAfter);
           const wait = Number.isFinite(ra) && ra > 0 ? ra : 2 ** Math.min(tries, 5);
           inflight.delete(i);
           // 等待期间没有字节在传: 把原因、等待秒数和第几次重试显示出来, 不要看起来像卡死
-          emitProgress(true, `${r.status === 429 ? 'TG 限流' : r.status === 0 ? '网络中断' : `HTTP ${r.status}`}，${wait}s 后重试 (${tries + 1}/8)`);
+          emitProgress(true, `${r.status === 429 ? 'TG rate limit' : r.status === 0 ? 'Network error' : `HTTP ${r.status}`}, retrying in ${wait}s (${tries + 1}/8)`);
           await sleep(wait * 1000);
         }
       } catch (e) {
@@ -183,7 +183,7 @@ export async function uploadFile(file: File, dir: string, onProgress: (p: Progre
   await Promise.all(Array.from({ length: Math.min(concurrency, st.chunkCount) }, worker));
   // 续传时可能有组已经传完但还没折叠 (上次在 fold 前中断)
   for (let g = 0; g < groups; g++) await tryFold(g);
-  onProgress({ phase: 'upload', ratio: 1, note: '提交中…' });
+  onProgress({ phase: 'upload', ratio: 1, note: 'Committing…' });
   const res = await api<{ node: Node }>('POST', '/uploads/commit', { ticket: st.ticket, receipts: Object.values(st.receipts), folds: Object.values(folds) });
   localStorage.removeItem(key);
   onProgress({ phase: 'done', ratio: 1 });
@@ -305,7 +305,7 @@ export async function download(url: string, name: string, size: number, onProgre
         if (r.status !== 206 && r.status !== 200) throw new HttpStatus(r.status);
         lastTag = r.headers.get('ETag') ?? '';
         const b = new Uint8Array(await r.arrayBuffer());
-        if (b.length !== to - from + 1) throw new Error(`段长度不对 ${b.length}`);
+        if (b.length !== to - from + 1) throw new Error(`Unexpected segment length ${b.length}`);
         return b;
       } catch (e) {
         // 4xx (除 408/429) 重试也没用, 比如签名过期
@@ -360,7 +360,7 @@ export async function download(url: string, name: string, size: number, onProgre
     // close 成功才算写到磁盘; 失败就只信上一次提交的位置
     if (await out.close().then(() => true, () => false)) committed = pos;
     await save();
-    throw new Error(`${(e as Error).message}; 已下载 ${Math.floor((committed / size) * 100)}%, 再次下载同一文件会接着写`);
+    throw new Error(`${(e as Error).message}; downloaded ${Math.floor((committed / size) * 100)}%, downloading the same file again will resume`);
   }
 }
 
@@ -368,5 +368,5 @@ export async function download(url: string, name: string, size: number, onProgre
 class Changed extends Error {}
 
 class HttpStatus extends Error {
-  constructor(public status: number) { super(`下载失败 ${status}`); }
+  constructor(public status: number) { super(`Download failed ${status}`); }
 }

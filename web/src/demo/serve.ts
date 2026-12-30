@@ -27,7 +27,7 @@ export async function serveNode(n: DNode, req: Request, download: boolean): Prom
   if (n.kind !== 'file') throw new HttpError(400, 'not a file');
   if (n.expiresAt && n.expiresAt < now()) throw new HttpError(410, 'expired');
   const blob = n.blobId ? state().blobs[n.blobId] : null;
-  if (blob?.virtual) throw new HttpError(404, '演示占位文件: 只有元数据, 没有实际内容');
+  if (blob?.virtual) throw new HttpError(404, 'Demo placeholder file: metadata only, no actual content');
   const data = (n.blobId && (await getData(n.blobId))) || new Blob([]);
   const headers: Record<string, string> = {
     'Content-Type': n.mime ?? 'application/octet-stream',

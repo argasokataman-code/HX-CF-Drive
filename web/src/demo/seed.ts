@@ -69,7 +69,7 @@ const chart = (g: CanvasRenderingContext2D, w: number, h: number) => {
   g.fillRect(0, 0, w, h);
   g.fillStyle = '#e6edf3';
   g.font = '600 34px system-ui, sans-serif';
-  g.fillText('近 14 天上传量 (GB)', 64, 80);
+  g.fillText('Uploads in the last 14 days (GB)', 64, 80);
   const vals = [3.2, 4.1, 2.6, 5.8, 6.3, 4.4, 7.9, 6.1, 5.2, 8.4, 9.1, 7.3, 10.2, 8.8];
   const bw = (w - 160) / vals.length;
   vals.forEach((v, i) => {
@@ -101,26 +101,26 @@ function wav(): Blob {
   return new Blob([buf], { type: 'audio/wav' });
 }
 
-const README = `# HX-CF-Drive 演示
+const README = `# HX-CF-Drive Demo
 
-这是纯前端演示站里的示例文件。你看到的一切都由浏览器在本地模拟:
+This is a sample file in the frontend-only demo site. Everything you see is simulated locally in your browser:
 
-- 目录, 上传, 秒传, 回收站, 分享, 直链都能点
-- 数据存在 IndexedDB, 刷新不丢, 顶部横幅可以一键重置
-- 不连接任何后端, 也不会碰 Telegram
+- Folders, uploads, instant uploads, trash, shares, and direct links all work
+- Data is stored in IndexedDB and survives refreshes; use the top banner to reset everything
+- No backend connection, and nothing touches Telegram
 
-真实部署时, 文件会被切成 19 MiB 分片存进 Telegram 私有频道, 目录树放在 Cloudflare D1。
+In a real deployment, files are split into 19 MiB chunks stored in a private Telegram channel, with the folder tree kept in Cloudflare D1.
 
-## 试试这些
+## Things to try
 
-1. 把任意文件拖进文件列表上传
-2. 下载这个 README 再原样上传到别的目录, 会看到 "秒传"
-3. 在 "文档" 目录上点分享, 设置密码后打开链接
+1. Drag any file into the file list to upload it
+2. Download this README and upload it unchanged to another folder to see "instant upload"
+3. Share the "Documents" folder, set a password, and open the link
 `;
 
-const CHANGELOG = `v0.3  新增纯前端演示站 (GitHub Pages)
-v0.2  前端改版: HX-UI 暗色主题, 内置接口文档与 Agent Skill
-v0.1  REST API, WebDAV, 分片上传, 签名直链, 分享链接
+const CHANGELOG = `v0.3  Added frontend-only demo site (GitHub Pages)
+v0.2  Frontend redesign: HX-UI dark theme, built-in API docs and Agent Skill
+v0.1  REST API, WebDAV, chunked uploads, signed direct links, share links
 `;
 
 const API_JSON = JSON.stringify({
@@ -130,11 +130,11 @@ const API_JSON = JSON.stringify({
   scopes: ['read', 'write', 'admin'],
 }, null, 2);
 
-const NOTES = `# 存储笔记
+const NOTES = `# Storage notes
 
-- 单个 Bot 每频道约 20 条/分钟, 多 Bot 轮转可以提速
-- 相同内容按 sha256 去重, 复制文件不会重复占用空间
-- 永久直链可直接嵌入 img 或 video 标签
+- A single bot can send about 20 messages per minute per channel; rotating multiple bots speeds things up
+- Identical content is deduplicated by SHA-256, so copying a file does not use extra space
+- Permanent direct links can be embedded directly in img or video tags
 `;
 
 export async function seed(): Promise<void> {
@@ -149,8 +149,8 @@ export async function seed(): Promise<void> {
       { id: '7123456003', username: 'hxdrive_store_c_bot', status: 'dead', last_error: 'Forbidden: bot was kicked from the channel chat' },
     ],
     channels: [
-      { id: '-1001234567890', title: 'HX Drive 存储 A', status: 'active' },
-      { id: '-1009876543210', title: 'HX Drive 存储 B', status: 'readonly' },
+      { id: '-1001234567890', title: 'HX Drive Storage A', status: 'active' },
+      { id: '-1009876543210', title: 'HX Drive Storage B', status: 'readonly' },
     ],
     tokens: [
       { id: 'tok_picgo', name: 'picgo', scopes: 'read,write', root_id: ROOT, expires_at: null, created_at: t0 - 20 * DAY, token: 'hxd_demo_picgo', legacy: true },
@@ -172,28 +172,28 @@ export async function seed(): Promise<void> {
   };
   const text = (s: string, mime: string) => new Blob([s], { type: mime });
 
-  for (const [d, days] of [['/文档', 21], ['/文档/笔记', 12], ['/图片', 18], ['/图片/2026', 9], ['/音频', 8], ['/软件', 15], ['/备份', 30]] as const) age(mkdirp(d), days);
+  for (const [d, days] of [['/Documents', 21], ['/Documents/Notes', 12], ['/Pictures', 18], ['/Pictures/2026', 9], ['/Audio', 8], ['/Software', 15], ['/Backups', 30]] as const) age(mkdirp(d), days);
   await file('/', 'README.md', text(README, 'text/markdown'), 'text/markdown', 1);
-  await file('/文档', '更新日志.txt', text(CHANGELOG, 'text/plain'), 'text/plain', 3);
-  await file('/文档', '接口示例.json', text(API_JSON, 'application/json'), 'application/json', 5);
-  await file('/文档/笔记', '存储笔记.md', text(NOTES, 'text/markdown'), 'text/markdown', 2);
-  const hill = await file('/图片', '壁纸-山峦.svg', text(svgMountains(), 'image/svg+xml'), 'image/svg+xml', 7);
-  await file('/图片/2026', '极光.svg', text(svgAurora(), 'image/svg+xml'), 'image/svg+xml', 4);
-  await file('/图片/2026', '几何拼贴.png', await canvasPng(geometry), 'image/png', 2);
-  await file('/图片', '上传量图表.png', await canvasPng(chart, 1200, 700), 'image/png', 1);
-  await file('/音频', '提示音.wav', wav(), 'audio/wav', 6);
-  await file('/软件', 'ubuntu-24.04-desktop-amd64.iso', { virtual: 6_114_656_256 }, 'application/x-iso9660-image', 15);
-  await file('/备份', '相册备份-2025.tar.zst', { virtual: 3_651_272_704 }, 'application/zstd', 30);
+  await file('/Documents', 'Changelog.txt', text(CHANGELOG, 'text/plain'), 'text/plain', 3);
+  await file('/Documents', 'api-example.json', text(API_JSON, 'application/json'), 'application/json', 5);
+  await file('/Documents/Notes', 'Storage notes.md', text(NOTES, 'text/markdown'), 'text/markdown', 2);
+  const hill = await file('/Pictures', 'Wallpaper-Mountains.svg', text(svgMountains(), 'image/svg+xml'), 'image/svg+xml', 7);
+  await file('/Pictures/2026', 'Aurora.svg', text(svgAurora(), 'image/svg+xml'), 'image/svg+xml', 4);
+  await file('/Pictures/2026', 'Geometric Collage.png', await canvasPng(geometry), 'image/png', 2);
+  await file('/Pictures', 'Upload Chart.png', await canvasPng(chart, 1200, 700), 'image/png', 1);
+  await file('/Audio', 'Notification.wav', wav(), 'audio/wav', 6);
+  await file('/Software', 'ubuntu-24.04-desktop-amd64.iso', { virtual: 6_114_656_256 }, 'application/x-iso9660-image', 15);
+  await file('/Backups', 'Photo Backup 2025.tar.zst', { virtual: 3_651_272_704 }, 'application/zstd', 30);
 
   // 回收站: 一个文件, 一个带子项的目录
-  await file('/', '旧草稿.txt', text('这份草稿已经删除, 可以在回收站里恢复。\n', 'text/plain'), 'text/plain', 10);
-  trash(resolvePath('/旧草稿.txt')!.id);
-  await file('/临时', '界面截图.svg', text(svgShot(), 'image/svg+xml'), 'image/svg+xml', 5);
-  trash(resolvePath('/临时')!.id);
+  await file('/', 'Old Draft.txt', text('This draft has been deleted and can be restored from Trash.\n', 'text/plain'), 'text/plain', 10);
+  trash(resolvePath('/Old Draft.txt')!.id);
+  await file('/Temp', 'UI Screenshot.svg', text(svgShot(), 'image/svg+xml'), 'image/svg+xml', 5);
+  trash(resolvePath('/Temp')!.id);
   for (const n of Object.values(state().nodes)) if (n.deletedAt) n.deletedAt -= DAY;
 
   // 分享: 一个公开图片, 一个带密码 (1234) 的目录
-  const docs = mkdirp('/文档');
+  const docs = mkdirp('/Documents');
   state().shares.push(
     { id: 'demoHill01', nodeId: hill.id, password: null, expiresAt: null, createdAt: t0 - 3 * DAY },
     { id: 'demoDocs02', nodeId: docs.id, password: '1234', expiresAt: t0 + 7 * DAY, createdAt: t0 - DAY },

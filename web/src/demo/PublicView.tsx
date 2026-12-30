@@ -25,7 +25,7 @@ function FileBody({ v }: { v: Extract<View, { t: 'file' }> }) {
   if (m.startsWith('video/')) return <video src={v.src} controls className="max-h-[60vh] w-full rounded-lg bg-black" />;
   if (m.startsWith('audio/')) return <audio src={v.src} controls className="w-full" />;
   if (v.text !== undefined) return <pre className="max-h-[60vh] overflow-auto rounded-lg border bg-muted/40 p-4 font-mono text-[12.5px] whitespace-pre-wrap">{v.text}</pre>;
-  return <p className="text-[13px] text-muted-foreground">这个类型不能在线预览, 可以直接下载。</p>;
+  return <p className="text-[13px] text-muted-foreground">This file type cannot be previewed online. You can download it instead.</p>;
 }
 
 export function PublicView() {
@@ -69,7 +69,7 @@ export function PublicView() {
     a.click();
   };
 
-  const title = kind === 'f' ? '文件直链' : '分享';
+  const title = kind === 'f' ? 'File direct link' : 'Share';
   return (
     <div className="relative isolate flex h-full items-center justify-center overflow-auto bg-background p-6">
       <Backdrop variant="grid" className="-z-10" />
@@ -78,29 +78,29 @@ export function PublicView() {
           <img src={`${BASE}icon-192.png`} alt="" className="size-10 rounded-xl" />
           <div className="min-w-0 flex-1">
             <div className="text-[15px] font-semibold">HX-CF-Drive {title}</div>
-            <div className="text-[12.5px] text-muted-foreground">演示数据来自你浏览器里的本地存储</div>
+            <div className="text-[12.5px] text-muted-foreground">Demo data comes from local storage in your browser</div>
           </div>
           <Button size="sm" variant="outline" onClick={() => { location.href = `${BASE}#/files/`; }}>
-            <Icon name="files" /> 打开演示网盘
+            <Icon name="files" /> Open demo drive
           </Button>
         </div>
-        {view.t === 'loading' && <p className="text-[13px] text-muted-foreground">加载中...</p>}
+        {view.t === 'loading' && <p className="text-[13px] text-muted-foreground">Loading...</p>}
         {view.t === 'error' && <p className="flex items-center gap-1.5 text-[13px] text-destructive"><Icon name="warn" /> {view.msg}</p>}
         {view.t === 'password' && (
           <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); void fetchView(pw, sub); }}>
-            <p className="flex items-center gap-1.5 text-[13px]"><Icon name="lock" /> 这个分享需要密码 (示例分享的密码是 1234)</p>
-            <Input type="password" autoFocus placeholder="分享密码" value={pw} onChange={(e) => setPw(e.target.value)} />
-            {view.wrong && <p className="text-[13px] text-destructive">密码不对</p>}
-            <Button type="submit" disabled={!pw}>查看</Button>
+            <p className="flex items-center gap-1.5 text-[13px]"><Icon name="lock" /> This share is password-protected (sample password: 1234)</p>
+            <Input type="password" autoFocus placeholder="Share password" value={pw} onChange={(e) => setPw(e.target.value)} />
+            {view.wrong && <p className="text-[13px] text-destructive">Incorrect password</p>}
+            <Button type="submit" disabled={!pw}>View</Button>
           </form>
         )}
         {view.t === 'dir' && (
           <div className="flex flex-col gap-1">
             <div className="mb-2 flex items-center gap-2 text-[13px] text-muted-foreground">
-              {sub && <Button size="xs" variant="ghost" onClick={() => setSub(sub.replace(/\/[^/]+$/, ''))}><Icon name="back" /> 上一级</Button>}
+              {sub && <Button size="xs" variant="ghost" onClick={() => setSub(sub.replace(/\/[^/]+$/, ''))}><Icon name="back" /> Up</Button>}
               <span className="truncate">{view.node.name}{sub && ` / ${sub.split('/').filter(Boolean).join(' / ')}`}</span>
             </div>
-            {view.children.length === 0 && <p className="text-[13px] text-muted-foreground">空目录</p>}
+            {view.children.length === 0 && <p className="text-[13px] text-muted-foreground">Empty folder</p>}
             {view.children.map((c) => {
               const fi = fileIcon(c.kind, c.mime, c.name);
               return (
@@ -117,10 +117,10 @@ export function PublicView() {
         {view.t === 'file' && (
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-2 text-[13px]">
-              {sub && <Button size="xs" variant="ghost" onClick={() => setSub(sub.replace(/\/[^/]+$/, ''))}><Icon name="back" /> 返回</Button>}
+              {sub && <Button size="xs" variant="ghost" onClick={() => setSub(sub.replace(/\/[^/]+$/, ''))}><Icon name="back" /> Back</Button>}
               <span className="min-w-0 flex-1 truncate font-medium">{view.name}</span>
               <span className="text-muted-foreground">{fmtSize(view.size)}</span>
-              <Button size="sm" onClick={save}><Icon name="download" /> 下载</Button>
+              <Button size="sm" onClick={save}><Icon name="download" /> Download</Button>
             </div>
             <FileBody v={view} />
           </div>

@@ -45,11 +45,22 @@ export async function resolvePrincipal(env: Env, token: string | null): Promise<
   const row = await env.DB.prepare('SELECT id, scopes, root_id, expires_at FROM tokens WHERE token_hash = ?')
     .bind(hash)
     .first<{ id: string; scopes: string; root_id: string; expires_at: number | null}>();
-  if (!row) return null;
-  if (row.expires_at && row.expires_at < t) return null;
-  const p: Principal = { id: row.id, scopes: new Set(row.scopes.split(',').map((s) => s.trim())), rootId: row.root_id };
+  let p: Principal | null = null;
+  let exp: number | null = null;
+  if (row) {
+    if (row.expires_at && row.expires_at < t) return null;
+    p = { id: row.id, scopes: new Set(row.scopes.split(',').map((s) => s.trim())), rootId: row.root_id };
+    exp = row.expires_at;
+  } else {
+    // Telegram QR login sessions: one row per device/session, all sharing principal tg_<user_id>.
+    const session = await env.DB.prepare('SELECT user_id FROM tg_sessions WHERE token_hash = ?')
+      .bind(hash)
+      .first<{ user_id: string }>();
+    if (!session) return null;
+    p = { id: `tg_${session.user_id}`, scopes: new Set(['read', 'write', 'admin']), rootId: 'root' };
+  }
   if (principalCache.size > 1000) principalCache.clear();
-  principalCache.set(hash, { at: t, p, exp: row.expires_at });
+  principalCache.set(hash, { at: t, p, exp });
   return p;
 }
 
@@ -110,7 +121,14 @@ export async function tokenAlive(env: Env, tid: string): Promise<boolean> {
   const hit = aliveCache.get(tid);
   if (hit && now() - hit.at < 60_000) return hit.ok;
   const row = await env.DB.prepare('SELECT expires_at FROM tokens WHERE id = ?').bind(tid).first<{ expires_at: number | null }>();
-  const ok = !!row && !(row.expires_at && row.expires_at < now());
+  let ok = !!row && !(row.expires_at && row.expires_at < now());
+  if (!ok && tid.startsWith('tg_')) {
+    // 只要该 Telegram 用户还有一个活跃会话，由主身份 tg_<user_id> 签出的直链就仍有效
+    const session = await env.DB.prepare('SELECT 1 AS ok FROM tg_sessions WHERE user_id = ? LIMIT 1')
+      .bind(tid.slice(3))
+      .first<{ ok: number }>();
+    ok = !!session;
+  }
   if (aliveCache.size > 1000) aliveCache.clear();
   aliveCache.set(tid, { at: now(), ok });
   return ok;

@@ -31,14 +31,14 @@ export function Shares() {
   const revoke = async (s: ShareRow) => {
     try {
       await shares.remove(s.id);
-      toast.success('已撤销');
+      toast.success('Revoked');
       await load();
     } catch (e) {
       toast.error((e as Error).message);
     }
   };
   const columns: Column<ShareRow>[] = [
-    { key: 'name', header: '文件', sort: (s) => s.name.toLowerCase(),
+    { key: 'name', header: 'File', sort: (s) => s.name.toLowerCase(),
       render: (s) => (
         <span className="flex min-w-0 items-center gap-2.5">
           <Icon name="share" className={s.disabled ? 'text-muted-foreground' : 'text-brand'} />
@@ -48,37 +48,37 @@ export function Shares() {
           </span>
         </span>
       ) },
-    { key: 'pw', header: '访问', render: (s) => (s.disabled
-      ? <Badge variant="outline" dot="muted">已停用</Badge>
+    { key: 'pw', header: 'Access', render: (s) => (s.disabled
+      ? <Badge variant="outline" dot="muted">Disabled</Badge>
       : s.expires_at && s.expires_at < Date.now()
-        ? <Badge variant="outline" dot="destructive">已过期</Badge>
+        ? <Badge variant="outline" dot="destructive">Expired</Badge>
         : s.max_downloads && (s.downloads ?? 0) >= s.max_downloads
-          ? <Badge variant="outline" dot="destructive">次数用完</Badge>
+          ? <Badge variant="outline" dot="destructive">Limit reached</Badge>
         : s.has_password
-          ? <Badge variant="outline" dot="warning">密码</Badge>
-          : <Badge variant="outline" dot="success">公开</Badge>) },
-    { key: 'dl', header: '下载', hideOnMobile: true, render: (s) => <span className="whitespace-nowrap tabular-nums text-muted-foreground">{s.max_downloads ? `${s.downloads ?? 0} / ${s.max_downloads}` : '不限'}</span> },
-    { key: 'exp', header: '过期', hideOnMobile: true, sort: (s) => s.expires_at ?? Number.MAX_SAFE_INTEGER,
-      render: (s) => <span className="whitespace-nowrap tabular-nums text-muted-foreground">{s.expires_at ? fmtTime(s.expires_at) : '永久'}</span> },
-    { key: 'at', header: '创建', hideOnMobile: true, sort: (s) => s.created_at,
+          ? <Badge variant="outline" dot="warning">Password</Badge>
+          : <Badge variant="outline" dot="success">Public</Badge>) },
+    { key: 'dl', header: 'Downloads', hideOnMobile: true, render: (s) => <span className="whitespace-nowrap tabular-nums text-muted-foreground">{s.max_downloads ? `${s.downloads ?? 0} / ${s.max_downloads}` : 'Unlimited'}</span> },
+    { key: 'exp', header: 'Expires', hideOnMobile: true, sort: (s) => s.expires_at ?? Number.MAX_SAFE_INTEGER,
+      render: (s) => <span className="whitespace-nowrap tabular-nums text-muted-foreground">{s.expires_at ? fmtTime(s.expires_at) : 'Never'}</span> },
+    { key: 'at', header: 'Created', hideOnMobile: true, sort: (s) => s.created_at,
       render: (s) => <span className="whitespace-nowrap tabular-nums text-muted-foreground">{fmtTime(s.created_at)}</span> },
     { key: 'op', header: '', align: 'right', render: (s) => (
       <div className="flex justify-end gap-0.5" onClick={(e) => e.stopPropagation()}>
-        <IconButton name="copy" label="复制链接" onClick={() => void copyText(url(s.id)).then((ok) => (ok ? toast.success('链接已复制') : toast.error('浏览器不允许写剪贴板')))} />
-        <IconButton name="rename" label="编辑" onClick={() => edit(s)} />
-        <IconButton name="trash" label="撤销" danger onClick={() => void revoke(s)} />
+        <IconButton name="copy" label="Copy link" onClick={() => void copyText(url(s.id)).then((ok) => (ok ? toast.success('Link copied') : toast.error('Browser does not allow writing to clipboard')))} />
+        <IconButton name="rename" label="Edit" onClick={() => edit(s)} />
+        <IconButton name="trash" label="Revoke" danger onClick={() => void revoke(s)} />
       </div>
     ) },
   ];
 
   return (
     <Page
-      eyebrow={<span>网盘 / <span className="text-foreground">shares</span></span>}
+      eyebrow={<span>Drive / <span className="text-foreground">shares</span></span>}
       icon="share"
-      title="分享"
-      meta={<><Meta icon="link">{rows.length} 个链接</Meta><span className="hidden sm:inline">撤销后立即失效</span></>}
+      title="Shares"
+      meta={<><Meta icon="link">{rows.length} links</Meta><span className="hidden sm:inline">Revoked links stop working immediately</span></>}
     >
-      <DataTable columns={columns} rows={rows} rowKey={(s) => s.id} loading={loading} emptyText="还没有分享, 在文件列表里创建" emptyIcon="share" onRowClick={edit} />
+      <DataTable columns={columns} rows={rows} rowKey={(s) => s.id} loading={loading} emptyText="No shares yet. Create one from the files list." emptyIcon="share" onRowClick={edit} />
       {usedEdit && <Suspense fallback={null}><ShareEditDialog share={editing} onClose={() => setEditing(null)} onSaved={() => void load()} /></Suspense>}
     </Page>
   );

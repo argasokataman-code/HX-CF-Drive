@@ -13,12 +13,12 @@ export function RevealDialog({ req, onClose }: { req: RevealRequest | null; onCl
   const copy = async () => {
     if (!req) return;
     if (await copyText(req.value)) {
-      toast.success('已复制');
+      toast.success('Copied');
       return;
     }
     input.current?.focus();
     input.current?.select();
-    toast.error('浏览器不允许写剪贴板, 已选中, 请按 Ctrl+C 复制');
+    toast.error('The browser blocked clipboard access. Text selected; press Ctrl+C to copy.');
   };
   const guard = (e: Event) => { if (once) e.preventDefault(); };
 
@@ -32,19 +32,19 @@ export function RevealDialog({ req, onClose }: { req: RevealRequest | null; onCl
         {once && (
           <Alert variant="warning">
             <Icon name="key" />
-            <AlertTitle>只显示这一次</AlertTitle>
-            <AlertDescription>服务端只保存哈希, 关闭后无法再查看。请先复制并存好, 丢了只能删掉重建。</AlertDescription>
+            <AlertTitle>Shown only once</AlertTitle>
+            <AlertDescription>The server stores only the hash, so it cannot be viewed again after closing. Copy and save it now; if lost, you will have to delete and recreate it.</AlertDescription>
           </Alert>
         )}
         <Field label={req?.label ?? ''}>
           <div className="flex gap-2">
             <Input ref={input} readOnly value={req?.value ?? ''} aria-label={req?.label} className="font-mono text-xs"
               onFocus={(e) => e.currentTarget.select()} />
-            <Button type="button" variant="outline" onClick={() => void copy()}><Icon name="copy" />复制</Button>
+            <Button type="button" variant="outline" onClick={() => void copy()}><Icon name="copy" />Copy</Button>
           </div>
         </Field>
         <DialogFooter>
-          <Button type="button" onClick={onClose}>{once ? '我已保存' : '关闭'}</Button>
+          <Button type="button" onClick={onClose}>{once ? 'I have saved it' : 'Close'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
