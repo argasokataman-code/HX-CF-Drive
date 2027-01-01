@@ -6,7 +6,7 @@ name: Backup (Worker export)
 
 on:
   schedule:
-    - cron: '30 19 * * *' # tiap hari UTC 19:30 (03:30 WIB)
+    - cron: '42 14 * * *' # tiap hari UTC 19:30 (03:30 WIB)
   workflow_dispatch:
 
 permissions:
