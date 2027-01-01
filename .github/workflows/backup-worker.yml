@@ -1,0 +1,59 @@
+# Backup metadata tCloud lewat Worker admin export API (tidak butuh CLOUDFLARE_API_TOKEN).
+# File JSON dienkripsi BACKUP_PASSPHRASE sebelum jadi Actions artifact (repo publik).
+# Tidak bergantung pada wrangler d1 export; restore: decrypt -> gunzip -> Import from backup di dashboard
+# atau POST /api/v1/admin/import per batch. Salinan lokal + Google Drive diatur launchd di Mac.
+name: Backup (Worker export)
+
+on:
+  schedule:
+    - cron: '30 19 * * *' # tiap hari UTC 19:30 (03:30 WIB)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - name: Export + encrypt
+        id: backup
+        env:
+          BASE: ${{ vars.PUBLIC_URL || 'https://hx-cf-drive.tcloud-drive.workers.dev' }}
+          ADMIN: ${{ secrets.ADMIN_TOKEN }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+          OUT: tcloud-metadata.json
+        run: |
+          set -euo pipefail
+          [ -n "$ADMIN" ] || { echo "::error::缺少 secrets.ADMIN_TOKEN"; exit 1; }
+          [ -n "$PASS" ] || { echo "::error::缺少 secrets.BACKUP_PASSPHRASE"; exit 1; }
+          node scripts/backup-worker.mjs
+          gzip -9 "$OUT"
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:PASS -in "$OUT.gz" -out "$OUT.gz.enc"
+          rm -f "$OUT" "$OUT.gz"
+          f="tcloud-metadata-$(date -u +%Y%m%d-%H%M).json.gz.enc"
+          mv "$OUT.gz.enc" "$f"
+          echo "file=$f" >> "$GITHUB_OUTPUT"
+          echo "- Encrypted metadata backup: $f ($(stat -c%s "$f") bytes)" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tcloud-metadata-backup
+          path: ${{ steps.backup.outputs.file }}
+          retention-days: 90
+      - name: Send to Telegram (BACKUP_CHAT_ID)
+        if: vars.BACKUP_CHAT_ID != ''
+        env:
+          BOT_TOKENS: ${{ secrets.BOT_TOKENS }}
+          CHAT: ${{ vars.BACKUP_CHAT_ID }}
+          FILE: ${{ steps.backup.outputs.file }}
+        run: |
+          set -euo pipefail
+          tok="${BOT_TOKENS%%,*}"
+          [ -n "$tok" ] || { echo "::error::设了 BACKUP_CHAT_ID 但没有 secrets.BOT_TOKENS"; exit 1; }
+          r=$(curl -sS --retry 3 -F "chat_id=$CHAT" -F "disable_notification=true" \
+            -F "caption=tCloud metadata backup (encrypted) $FILE" \
+            -F "document=@$FILE" "https://api.telegram.org/bot$tok/sendDocument")
+          echo "$r" | jq -e '.ok' > /dev/null || { echo "::error::TG gagal: $(echo "$r" | jq -c '{error_code, description}')"; exit 1; }
+          echo "- Sent to Telegram chat $CHAT" >> "$GITHUB_STEP_SUMMARY"
